@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AnimatedBar } from "@/components/ui/motion";
 
 export function DistributionChart({
   title,
@@ -31,11 +32,11 @@ export function DistributionChart({
         {items.length === 0 || max === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-3.5">
             {items.map((item) => {
-              const pct = Math.max(4, Math.round((item.value / max) * 100));
+              const pct = Math.max(5, Math.round((item.value / max) * 100));
               return (
-                <li key={item.label} className="space-y-1">
+                <li key={item.label} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate font-medium text-slate-700">
                       {item.label}
@@ -45,11 +46,10 @@ export function DistributionChart({
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all ${barColorClass}`}
-                      style={{ width: `${pct}%` }}
-                      role="img"
-                      aria-label={`${item.label}: ${item.value}`}
+                    <AnimatedBar
+                      percent={pct}
+                      className={`h-full rounded-full ${barColorClass}`}
+                      label={`${item.label}: ${item.value}`}
                     />
                   </div>
                 </li>

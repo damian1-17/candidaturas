@@ -19,10 +19,10 @@ export default async function CandidaturaPage() {
   const initialSnapshot = await getPublicPeriodSnapshot();
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-[#F7F9FC]">
       <SiteHeader showCta={false} compact />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
         <div className="mb-8 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Registro de candidatura

@@ -40,6 +40,7 @@ import {
 import { StepIndicator } from "./step-indicator";
 import { DocumentUploadCard } from "./document-upload-card";
 import { PhotoUpload } from "./photo-upload";
+import { StepTransition } from "@/components/ui/motion";
 import {
   calculateMembershipTenure,
   DOCUMENT_DEFINITIONS,
@@ -1037,6 +1038,8 @@ export function CandidacyWizard({
         </Alert>
       )}
 
+      {/* Transición animada entre pasos */}
+      <StepTransition stepKey={step}>
       {/* PASO 1: INFORMACIÓN PERSONAL */}
       {step === 1 && (
         <Card className="bg-white">
@@ -2408,6 +2411,7 @@ export function CandidacyWizard({
           </CardContent>
         </Card>
       )}
+      </StepTransition>
 
       {/* Botones de navegación */}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">

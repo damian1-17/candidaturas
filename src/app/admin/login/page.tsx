@@ -41,19 +41,29 @@ export default async function AdminLoginPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F7F9FC] px-4 py-12">
+      <div
+        className="institutional-top-stripe fixed inset-x-0 top-0 h-[3px]"
+        aria-hidden="true"
+      />
+      <div
+        className="bg-ieee-grid pointer-events-none fixed inset-0 [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_75%)]"
+        aria-hidden="true"
+      />
+      <div className="relative w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <Image
-            src="/logos/ieee-utn-logo-placeholder.svg"
-            alt="Logotipo IEEE-UTN"
-            width={180}
-            height={52}
-            priority
-            className="h-11 w-auto"
-          />
+          <div className="rounded-xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-card">
+            <Image
+              src="/logos/ieee-utn-logo-placeholder.svg"
+              alt="Logotipo IEEE-UTN"
+              width={180}
+              height={52}
+              priority
+              className="h-10 w-auto"
+            />
+          </div>
           <div className="space-y-1">
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Panel Administrativo
             </h1>
             <p className="text-sm text-slate-600">
@@ -63,7 +73,7 @@ export default async function AdminLoginPage({
           </div>
         </div>
 
-        <Card className="bg-white">
+        <Card className="border-slate-200/90 bg-white shadow-elevated">
           <CardHeader className="pb-4">
             <div className="mb-1 flex items-center gap-2 text-sm font-medium text-[#00629B]">
               <ShieldCheck className="h-4 w-4" />

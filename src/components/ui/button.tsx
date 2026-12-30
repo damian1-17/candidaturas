@@ -4,22 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00629B] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00629B] focus-visible:ring-offset-2 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 cursor-pointer",
   {
     variants: {
       variant: {
-        default: "bg-[#00629B] text-white hover:bg-[#004B77] shadow-sm",
-        destructive: "bg-red-700 text-white hover:bg-red-800 shadow-sm",
+        default:
+          "bg-[#00629B] text-white shadow-xs hover:bg-[#004B77] hover:shadow-sm",
+        destructive:
+          "bg-red-700 text-white shadow-xs hover:bg-red-800 hover:shadow-sm",
         outline:
-          "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900",
-        secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
-        ghost: "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-        link: "text-[#00629B] underline-offset-4 hover:underline",
+          "border border-slate-300 bg-white text-slate-800 shadow-xs hover:border-[#00629B]/40 hover:bg-[#F2F7FB] hover:text-[#003554]",
+        secondary:
+          "bg-slate-100 text-slate-900 hover:bg-slate-200/80",
+        ghost:
+          "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+        link: "text-[#00629B] underline-offset-4 hover:underline active:scale-100",
       },
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded-md px-3 text-xs",
-        lg: "h-11 rounded-md px-6 text-base",
+        lg: "h-11 rounded-lg px-6 text-sm sm:text-base",
         icon: "h-10 w-10",
       },
     },

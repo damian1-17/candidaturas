@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { PeriodCountdown } from "@/components/period/period-countdown";
 import { ShareCountdownButtons } from "@/components/period/share-countdown-buttons";
+import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,55 +45,64 @@ export default async function CuentaRegresivaPage() {
   const snapshot = await getPublicPeriodSnapshot();
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-[#F7F9FC]">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mb-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#00629B] hover:underline"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Volver al portal principal
-          </Link>
-        </div>
-
-        <div className="space-y-8">
-          {/* Encabezado institucional */}
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Image
-                src="/logos/ieee-utn-logo-placeholder.svg"
-                alt="Logotipo IEEE-UTN"
-                width={156}
-                height={44}
-                className="h-9 w-auto"
-              />
-              <Badge className="gap-1.5">
-                <Clock className="h-3.5 w-3.5" />
-                Acceso público en tiempo real
-              </Badge>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Cuenta regresiva de candidaturas
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                Reloj oficial sincronizado con el servidor para el período de
-                elección de representantes estudiantiles de la{" "}
-                {PROJECT_INFO.branchName} ({PROJECT_INFO.period}). No se
-                requiere iniciar sesión para consultar esta información.
-              </p>
-            </div>
+      <main className="relative flex-1">
+        <div
+          className="bg-ieee-grid pointer-events-none absolute inset-x-0 top-0 h-80 [mask-image:linear-gradient(to_bottom,black,transparent)]"
+          aria-hidden="true"
+        />
+        <div className="relative mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
+          <div className="mb-6">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#00629B] hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Volver al portal principal
+            </Link>
           </div>
 
-          {/* Reloj principal */}
-          <PeriodCountdown initialSnapshot={snapshot} />
+          <div className="space-y-8">
+            {/* Encabezado institucional */}
+            <FadeIn delay={0.02} className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="rounded-xl border border-slate-200/90 bg-white px-3 py-2 shadow-card">
+                  <Image
+                    src="/logos/ieee-utn-logo-placeholder.svg"
+                    alt="Logotipo IEEE-UTN"
+                    width={156}
+                    height={44}
+                    className="h-8 w-auto"
+                  />
+                </div>
+                <Badge className="gap-1.5 border border-[#CCE2EF] bg-[#E6F1F7] px-3 py-1 text-[#004B77]">
+                  <Clock className="h-3.5 w-3.5" />
+                  Acceso público en tiempo real
+                </Badge>
+              </div>
 
-          {/* Fechas oficiales y acciones */}
-          <div className="grid gap-6 md:grid-cols-2">
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                  Cuenta regresiva de candidaturas
+                </h1>
+                <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                  Reloj oficial sincronizado con el servidor para el período de
+                  elección de representantes estudiantiles de la{" "}
+                  {PROJECT_INFO.branchName} ({PROJECT_INFO.period}). No se
+                  requiere iniciar sesión para consultar esta información.
+                </p>
+              </div>
+            </FadeIn>
+
+            {/* Reloj principal */}
+            <FadeIn delay={0.1}>
+              <PeriodCountdown initialSnapshot={snapshot} />
+            </FadeIn>
+
+            {/* Fechas oficiales y acciones */}
+            <FadeIn delay={0.16} className="grid gap-6 md:grid-cols-2">
             <Card className="bg-white">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">
@@ -168,6 +178,7 @@ export default async function CuentaRegresivaPage() {
                 </div>
               </CardContent>
             </Card>
+            </FadeIn>
           </div>
         </div>
       </main>

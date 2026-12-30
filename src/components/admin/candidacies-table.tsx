@@ -118,7 +118,7 @@ export function CandidaciesTable({
   return (
     <div className="space-y-4">
       {/* Barra de búsqueda y exportación */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-card sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <form
             onSubmit={handleSearchSubmit}
@@ -333,10 +333,10 @@ export function CandidaciesTable({
       </div>
 
       {/* Tabla */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1040px] text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="border-b border-slate-200 bg-[#F2F7FB] text-xs font-semibold uppercase tracking-wide text-[#003554]">
               <tr>
                 <th className="px-4 py-3">Código</th>
                 <th className="px-4 py-3">Candidato</th>
@@ -365,7 +365,7 @@ export function CandidaciesTable({
                 items.map((row) => (
                   <tr
                     key={row.id}
-                    className="transition-colors hover:bg-slate-50/80"
+                    className="transition-colors hover:bg-[#F2F7FB]/60"
                   >
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-[#004B77] whitespace-nowrap">
                       {row.unique_code}

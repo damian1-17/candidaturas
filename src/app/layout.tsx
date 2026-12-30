@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
+import { MotionProvider } from "@/components/ui/motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +19,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className="min-h-screen bg-white text-slate-800 antialiased">
-        {children}
-        <Toaster position="top-right" richColors closeButton />
+      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased">
+        <MotionProvider>
+          {children}
+          <Toaster position="top-right" richColors closeButton />
+        </MotionProvider>
       </body>
     </html>
   );

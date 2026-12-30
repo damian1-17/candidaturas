@@ -46,12 +46,12 @@ export function DocumentUploadCard({
   return (
     <div
       className={cn(
-        "rounded-xl border p-5 transition-colors",
+        "rounded-xl border p-5 transition-all duration-200",
         file
-          ? "border-emerald-200 bg-emerald-50/40"
+          ? "border-emerald-200 bg-emerald-50/40 shadow-2xs"
           : error
             ? "border-rose-300 bg-rose-50/30"
-            : "border-slate-200 bg-white"
+            : "border-slate-200 bg-white hover:border-[#00629B]/35"
       )}
     >
       <input
@@ -134,9 +134,9 @@ export function DocumentUploadCard({
             type="button"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition-colors hover:border-[#00629B] hover:bg-[#E6F1F7]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00629B] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            className="group flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-4 py-6 text-center transition-all duration-200 hover:border-[#00629B] hover:bg-[#F2F7FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00629B] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#00629B] shadow-sm border border-slate-200">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#00629B] shadow-2xs transition-transform duration-200 group-hover:-translate-y-0.5">
               <Upload className="h-5 w-5" />
             </div>
             <div className="space-y-0.5">
