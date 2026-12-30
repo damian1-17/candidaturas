@@ -147,7 +147,7 @@ export async function getFilteredCandidacies(
   let query = supabase
     .from("candidacies")
     .select(
-      "id, candidate_id, organization_type, organization, position, status, unique_code, submitted_at, created_at, updated_at, candidate:candidates!inner(id, first_name, last_name, identification_number, institutional_email, phone, career, semester, photo_path, created_at, updated_at)"
+      "id, candidate_id, organization_type, organization, position, status, unique_code, submitted_at, created_at, updated_at, candidate:candidates!inner(id, first_name, last_name, identification_number, institutional_email, phone, career, semester, photo_path, ieee_membership_start_date, created_at, updated_at)"
     )
     .order("submitted_at", { ascending: sortAsc });
 
@@ -244,14 +244,14 @@ export async function getCandidacyDetail(
   const { data: candidacy, error } = await supabase
     .from("candidacies")
     .select(
-      "id, candidate_id, organization_type, organization, position, status, unique_code, submitted_at, created_at, updated_at, candidate:candidates(id, first_name, last_name, identification_number, institutional_email, phone, career, semester, photo_path, created_at, updated_at)"
+      "id, candidate_id, organization_type, organization, position, status, unique_code, submitted_at, created_at, updated_at, candidate:candidates(id, first_name, last_name, identification_number, institutional_email, phone, career, semester, photo_path, ieee_membership_start_date, created_at, updated_at)"
     )
     .eq("id", id)
     .maybeSingle();
 
   if (error || !candidacy) return null;
 
-  const [declRes, docsRes, expRes, histRes] = await Promise.all([
+  const [declRes, docsRes, expRes, extraExpRes, histRes] = await Promise.all([
     supabase
       .from("requirement_declarations")
       .select("id, candidacy_id, requirement_code, accepted, accepted_at")
@@ -271,6 +271,13 @@ export async function getCandidacyDetail(
       )
       .eq("candidacy_id", id)
       .maybeSingle(),
+    supabase
+      .from("candidacy_experiences")
+      .select(
+        "id, candidacy_id, experience_type, title, organization_name, role_type, period_text, description, created_at"
+      )
+      .eq("candidacy_id", id)
+      .order("created_at", { ascending: true }),
     supabase
       .from("review_history")
       .select(
@@ -295,6 +302,8 @@ export async function getCandidacyDetail(
     documents: (docsRes.data ?? []) as CandidacyDetail["documents"],
     presidential_experience: (expRes.data ??
       null) as CandidacyDetail["presidential_experience"],
+    candidacy_experiences: (extraExpRes.data ??
+      []) as CandidacyDetail["candidacy_experiences"],
     review_history: reviewHistory as CandidacyDetail["review_history"],
   };
 }

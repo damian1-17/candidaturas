@@ -17,6 +17,7 @@
 4. Por último ejecuta [`supabase/migrations/0003_candidacy_deletion_audit.sql`](../supabase/migrations/0003_candidacy_deletion_audit.sql) para habilitar la tabla inmutable `deletion_audit_log`, la política `DELETE` exclusiva de `super_admin` y la RPC `delete_candidacy_with_audit(...)`.
 5. Ejecuta [`supabase/migrations/0004_candidacy_period.sql`](../supabase/migrations/0004_candidacy_period.sql) para crear la configuración singleton `candidacy_period`, el historial `candidacy_period_audit_log` y las RPCs de control de apertura/cierre. Luego configura las fechas oficiales desde `/admin/periodo` con una cuenta `super_admin`.
 6. Ejecuta [`supabase/migrations/0005_rama_specific_requirements.sql`](../supabase/migrations/0005_rama_specific_requirements.sql) para generalizar los tres requisitos específicos y la evidencia de participación IEEE a todos los cargos de la Rama Estudiantil (sin alterar Capítulos Técnicos ni Grupos de Afinidad).
+7. Ejecuta [`supabase/migrations/0006_additional_requirements.sql`](../supabase/migrations/0006_additional_requirements.sql) para agregar `ieee_membership_start_date` en `public.candidates`, crear `public.candidacy_experiences` y validar antigüedad mínima IEEE (12 meses Rama / 6 meses Capítulos y Grupos) y experiencias adicionales en `submit_candidacy(...)`.
 
 Esta migración crea automáticamente:
 

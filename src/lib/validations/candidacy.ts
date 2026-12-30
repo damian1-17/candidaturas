@@ -1,8 +1,11 @@
 import { z } from "zod";
 import {
+  calculateMembershipTenure,
   getOrganizationsByType,
   getPositionsByType,
   getRequiredDocumentTypes,
+  getRequiredMembershipMonths,
+  isChapterOrGroupPresident,
   isRamaEstudiantil,
   isSeventhSemester,
   type DocumentType,
@@ -124,11 +127,89 @@ export const presidentialExperienceSchema = z.object({
     .max(1000, "La descripción no puede exceder 1000 caracteres."),
 });
 
+export const leadershipExperienceSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(3, "Indica el nombre del proyecto, evento o actividad.")
+    .max(180, "El nombre no puede exceder 180 caracteres."),
+  organizationName: z
+    .string()
+    .trim()
+    .min(2, "Indica la institución, club académico u organización responsable.")
+    .max(180, "El nombre de la organización es demasiado largo."),
+  roleType: z.enum(["lider", "organizador", "coorganizador"], {
+    errorMap: () => ({
+      message: "Selecciona el tipo de participación (líder, organizador o coorganizador).",
+    }),
+  }),
+  year: z.coerce
+    .number({ invalid_type_error: "Ingresa el año de realización." })
+    .int("El año debe ser un número entero.")
+    .min(2015, "El año debe ser 2015 o posterior.")
+    .max(2027, "El año no puede ser posterior a 2027."),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Describe brevemente las responsabilidades desempeñadas (mínimo 10 caracteres).")
+    .max(1000, "La descripción no puede exceder 1000 caracteres."),
+});
+
+export const institutionalParticipationSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(3, "Indica el nombre del evento o actividad institucional.")
+    .max(180, "El nombre del evento es demasiado largo."),
+  roleType: z.enum(["asistente", "apoyo_logistico"], {
+    errorMap: () => ({
+      message: "Selecciona el tipo de participación (asistente o apoyo logístico).",
+    }),
+  }),
+  year: z.coerce
+    .number({ invalid_type_error: "Ingresa el año de participación." })
+    .int("El año debe ser un número entero.")
+    .min(2015, "El año debe ser 2015 o posterior.")
+    .max(2027, "El año no puede ser posterior a 2027."),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Describe brevemente tu participación (mínimo 10 caracteres).")
+    .max(1000, "La descripción no puede exceder 1000 caracteres."),
+});
+
+export const institutionalRepresentationSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(3, "Indica el nombre del cargo o función desempeñada.")
+    .max(180, "El nombre del cargo o función es demasiado largo."),
+  organizationName: z
+    .string()
+    .trim()
+    .min(2, "Indica el organismo, capítulo, grupo de afinidad o instancia de IEEE.")
+    .max(180, "El nombre del organismo es demasiado largo."),
+  periodText: z
+    .string()
+    .trim()
+    .min(4, "Indica el año o período de desempeño (ej. 2025 o 2025–2026).")
+    .max(60, "El período no puede exceder 60 caracteres."),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Describe brevemente las responsabilidades asumidas (mínimo 10 caracteres).")
+    .max(1000, "La descripción no puede exceder 1000 caracteres."),
+});
+
 export const candidacySelectionSchema = z
   .object({
     organizationType: organizationTypeSchema,
     organization: z.string().trim().min(1, "Selecciona el organismo."),
     position: z.string().trim().min(1, "Selecciona el cargo."),
+    ieeeMembershipStartDate: z
+      .string()
+      .trim()
+      .min(1, "Ingresa la fecha de inicio de tu membresía IEEE."),
     req_presidential_activity: z.boolean().optional().default(false),
     req_presidential_org_knowledge: z.boolean().optional().default(false),
     req_utn_general_organ_knowledge: z.boolean().optional().default(false),
@@ -137,6 +218,31 @@ export const candidacySelectionSchema = z
         activityName: z.string().optional().default(""),
         participationRole: z.string().optional().default(""),
         participationYear: z.union([z.number(), z.string()]).optional(),
+        description: z.string().optional().default(""),
+      })
+      .optional(),
+    leadershipExperience: z
+      .object({
+        title: z.string().optional().default(""),
+        organizationName: z.string().optional().default(""),
+        roleType: z.string().optional().default(""),
+        year: z.union([z.number(), z.string()]).optional(),
+        description: z.string().optional().default(""),
+      })
+      .optional(),
+    institutionalParticipation: z
+      .object({
+        title: z.string().optional().default(""),
+        roleType: z.string().optional().default(""),
+        year: z.union([z.number(), z.string()]).optional(),
+        description: z.string().optional().default(""),
+      })
+      .optional(),
+    institutionalRepresentation: z
+      .object({
+        title: z.string().optional().default(""),
+        organizationName: z.string().optional().default(""),
+        periodText: z.string().optional().default(""),
         description: z.string().optional().default(""),
       })
       .optional(),
@@ -162,6 +268,26 @@ export const candidacySelectionSchema = z
       });
     }
 
+    // Validación de antigüedad mínima en IEEE (12 meses Rama / 6 meses Capítulos y Grupos)
+    const tenure = calculateMembershipTenure(data.ieeeMembershipStartDate);
+    const minMonths = getRequiredMembershipMonths(data.organizationType);
+    if (!tenure.valid) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ieeeMembershipStartDate"],
+        message: tenure.isFuture
+          ? "La fecha de inicio de membresía IEEE no puede ser una fecha futura."
+          : "Ingresa una fecha de inicio de membresía IEEE válida.",
+      });
+    } else if (tenure.totalMonths < minMonths) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["ieeeMembershipStartDate"],
+        message: `Para postularte a este cargo se requiere una antigüedad mínima de ${minMonths} meses en IEEE. Tu antigüedad calculada es de ${tenure.formatted}.`,
+      });
+    }
+
+    // Caso A: Rama Estudiantil (todos los cargos)
     if (isRamaEstudiantil(data.organizationType)) {
       if (!data.req_presidential_activity) {
         ctx.addIssue({
@@ -196,6 +322,48 @@ export const candidacySelectionSchema = z
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["presidentialExperience", ...issue.path],
+            message: issue.message,
+          });
+        }
+      }
+
+      const leadershipResult = leadershipExperienceSchema.safeParse(
+        data.leadershipExperience ?? {}
+      );
+      if (!leadershipResult.success) {
+        for (const issue of leadershipResult.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["leadershipExperience", ...issue.path],
+            message: issue.message,
+          });
+        }
+      }
+    }
+
+    // Casos B y C: Presidencias de Capítulos Técnicos y Grupos de Afinidad
+    if (isChapterOrGroupPresident(data.organizationType, data.position)) {
+      const partResult = institutionalParticipationSchema.safeParse(
+        data.institutionalParticipation ?? {}
+      );
+      if (!partResult.success) {
+        for (const issue of partResult.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["institutionalParticipation", ...issue.path],
+            message: issue.message,
+          });
+        }
+      }
+
+      const repResult = institutionalRepresentationSchema.safeParse(
+        data.institutionalRepresentation ?? {}
+      );
+      if (!repResult.success) {
+        for (const issue of repResult.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["institutionalRepresentation", ...issue.path],
             message: issue.message,
           });
         }

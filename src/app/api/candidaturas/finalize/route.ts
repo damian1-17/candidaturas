@@ -8,6 +8,7 @@ import {
   STORAGE_BUCKET,
 } from "@/lib/supabase/env";
 import {
+  isChapterOrGroupPresident,
   isRamaEstudiantil,
   isSeventhSemester,
   type RequirementCode,
@@ -344,6 +345,51 @@ export async function POST(request: Request) {
           }
         : null;
 
+    const experiences: Array<{
+      experience_type: string;
+      title: string;
+      organization_name: string | null;
+      role_type: string | null;
+      period_text: string;
+      description: string;
+    }> = [];
+
+    if (isRama && candidacy.leadershipExperience) {
+      experiences.push({
+        experience_type: "leadership_organization",
+        title: candidacy.leadershipExperience.title.trim(),
+        organization_name:
+          candidacy.leadershipExperience.organizationName.trim(),
+        role_type: candidacy.leadershipExperience.roleType.trim(),
+        period_text: String(candidacy.leadershipExperience.year),
+        description: candidacy.leadershipExperience.description.trim(),
+      });
+    }
+
+    if (isChapterOrGroupPresident(candidacy.organizationType, candidacy.position)) {
+      if (candidacy.institutionalParticipation) {
+        experiences.push({
+          experience_type: "institutional_participation",
+          title: candidacy.institutionalParticipation.title.trim(),
+          organization_name: null,
+          role_type: candidacy.institutionalParticipation.roleType.trim(),
+          period_text: String(candidacy.institutionalParticipation.year),
+          description: candidacy.institutionalParticipation.description.trim(),
+        });
+      }
+      if (candidacy.institutionalRepresentation) {
+        experiences.push({
+          experience_type: "institutional_representation",
+          title: candidacy.institutionalRepresentation.title.trim(),
+          organization_name:
+            candidacy.institutionalRepresentation.organizationName.trim(),
+          role_type: null,
+          period_text: candidacy.institutionalRepresentation.periodText.trim(),
+          description: candidacy.institutionalRepresentation.description.trim(),
+        });
+      }
+    }
+
     // Registrar todo en una transacción atómica PostgreSQL
     const { data: rpcResult, error: rpcError } = await supabase.rpc(
       "submit_candidacy",
@@ -359,6 +405,7 @@ export async function POST(request: Request) {
           career: personalInfo.career,
           semester: personalInfo.semester,
           photo_path: photoPathToCleanup,
+          ieee_membership_start_date: candidacy.ieeeMembershipStartDate,
         },
         p_candidacy: {
           organization_type: candidacy.organizationType,
@@ -368,6 +415,7 @@ export async function POST(request: Request) {
         p_declarations: declarations,
         p_documents: verifiedDocuments,
         p_presidential_experience: presidentialExperience,
+        p_experiences: experiences,
       }
     );
 

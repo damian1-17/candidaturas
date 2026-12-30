@@ -1,4 +1,5 @@
 import type {
+  CandidacyExperienceType,
   CandidacyStatus,
   DocumentType,
   OrganizationType,
@@ -24,6 +25,7 @@ export interface CandidateRecord {
   career: string;
   semester: number;
   photo_path: string | null;
+  ieee_membership_start_date: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -73,6 +75,18 @@ export interface PresidentialExperienceRecord {
   created_at: string;
 }
 
+export interface CandidacyExperienceRecord {
+  id: string;
+  candidacy_id: string;
+  experience_type: CandidacyExperienceType;
+  title: string;
+  organization_name: string | null;
+  role_type: string | null;
+  period_text: string;
+  description: string;
+  created_at: string;
+}
+
 export interface ReviewHistoryRecord {
   id: string;
   candidacy_id: string;
@@ -95,6 +109,7 @@ export interface CandidacyDetail extends CandidacyWithCandidate {
   requirement_declarations: RequirementDeclarationRecord[];
   documents: DocumentRecord[];
   presidential_experience: PresidentialExperienceRecord | null;
+  candidacy_experiences: CandidacyExperienceRecord[];
   review_history: ReviewHistoryRecord[];
 }
 

@@ -25,8 +25,12 @@ import {
 import { requireAdmin } from "@/lib/auth/admin";
 import { getCandidacyDetail } from "@/lib/admin/queries";
 import {
+  calculateMembershipTenure,
+  getExperienceRoleLabel,
   getOrganizationDisplayLabel,
   getOrganizationTypeLabel,
+  getRequiredMembershipMonths,
+  isChapterOrGroupPresident,
   isRamaEstudiantil,
   isSeventhSemester,
   RAMA_SPECIFIC_REQUIREMENTS,
@@ -91,16 +95,40 @@ export default async function AdminCandidacyDetailPage({
   );
 
   const isRama = isRamaEstudiantil(detail.organization_type);
+  const isSubPresident = isChapterOrGroupPresident(
+    detail.organization_type,
+    detail.position
+  );
+  const requiredMonths = getRequiredMembershipMonths(detail.organization_type);
+  const membershipTenure = calculateMembershipTenure(
+    detail.candidate.ieee_membership_start_date,
+    new Date(detail.submitted_at)
+  );
+  const meetsTenure =
+    membershipTenure.valid && membershipTenure.totalMonths >= requiredMonths;
+
+  const leadershipExperiences = detail.candidacy_experiences.filter(
+    (e) => e.experience_type === "leadership_organization"
+  );
+  const institutionalParticipations = detail.candidacy_experiences.filter(
+    (e) => e.experience_type === "institutional_participation"
+  );
+  const institutionalRepresentations = detail.candidacy_experiences.filter(
+    (e) => e.experience_type === "institutional_representation"
+  );
+
   const showRamaSection =
     isRama ||
     Boolean(detail.presidential_experience) ||
     Boolean(activityDeclaration) ||
     Boolean(ieeeKnowledgeDeclaration) ||
-    Boolean(utnKnowledgeDeclaration);
-  const showSpecificSection =
-    isSeventhSemester(detail.candidate.semester) ||
-    Boolean(seventhDeclaration) ||
-    showRamaSection;
+    Boolean(utnKnowledgeDeclaration) ||
+    leadershipExperiences.length > 0;
+  const showSubPresidentSection =
+    isSubPresident ||
+    institutionalParticipations.length > 0 ||
+    institutionalRepresentations.length > 0;
+  const showSpecificSection = true;
 
   return (
     <AdminShell admin={admin}>
@@ -309,6 +337,64 @@ export default async function AdminCandidacyDetailPage({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {/* Antigüedad en IEEE */}
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                        Antigüedad en IEEE
+                      </p>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                          !detail.candidate.ieee_membership_start_date
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : meetsTenure
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              : "border-rose-200 bg-rose-50 text-rose-800"
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        {!detail.candidate.ieee_membership_start_date
+                          ? "Requiere revisión"
+                          : meetsTenure
+                            ? "Cumple"
+                            : "No cumple"}
+                      </span>
+                    </div>
+                    <dl className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <dt className="text-xs text-slate-500">
+                          Fecha de inicio declarada
+                        </dt>
+                        <dd className="font-semibold text-slate-900">
+                          {detail.candidate.ieee_membership_start_date ??
+                            "No registrada (registro previo)"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate-500">
+                          Antigüedad calculada al envío
+                        </dt>
+                        <dd className="font-semibold text-slate-900">
+                          {detail.candidate.ieee_membership_start_date
+                            ? membershipTenure.formatted
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-slate-500">
+                          Mínimo requerido
+                        </dt>
+                        <dd className="font-semibold text-slate-900">
+                          {requiredMonths} meses
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="text-xs text-slate-500">
+                      Verificar la fecha de inicio contra el comprobante de
+                      membresía IEEE adjunto antes de aprobar la candidatura.
+                    </p>
+                  </div>
+
                   {(isSeventhSemester(detail.candidate.semester) ||
                     seventhDeclaration) && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 text-sm">
@@ -435,6 +521,194 @@ export default async function AdminCandidacyDetailPage({
                         <p className="text-slate-700 leading-relaxed">
                           «{RAMA_SPECIFIC_REQUIREMENTS[2].description}»
                         </p>
+                      </div>
+
+                      {/* 4. Experiencia en liderazgo y organización (Rama Estudiantil) */}
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Experiencia en liderazgo y organización
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                              leadershipExperiences.length > 0
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {leadershipExperiences.length > 0
+                              ? "Registrada"
+                              : "Pendiente / no registrada"}
+                          </span>
+                        </div>
+                        {leadershipExperiences.map((exp) => (
+                          <dl
+                            key={exp.id}
+                            className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2"
+                          >
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Proyecto, evento o actividad
+                              </dt>
+                              <dd className="font-semibold text-slate-900">
+                                {exp.title}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Institución, club u organización responsable
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {exp.organization_name ?? "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">
+                                Tipo de participación
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {getExperienceRoleLabel(exp.role_type)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">Año</dt>
+                              <dd className="font-medium text-slate-900">
+                                {exp.period_text}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Descripción
+                              </dt>
+                              <dd className="text-slate-700 leading-relaxed">
+                                {exp.description}
+                              </dd>
+                            </div>
+                          </dl>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {showSubPresidentSection && (
+                    <>
+                      {/* Participación institucional (Presidencia Capítulo/Grupo) */}
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Participación institucional en IEEE-UTN
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                              institutionalParticipations.length > 0
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {institutionalParticipations.length > 0
+                              ? "Registrada"
+                              : "Pendiente / no registrada"}
+                          </span>
+                        </div>
+                        {institutionalParticipations.map((exp) => (
+                          <dl
+                            key={exp.id}
+                            className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2"
+                          >
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Evento o actividad institucional
+                              </dt>
+                              <dd className="font-semibold text-slate-900">
+                                {exp.title}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">
+                                Tipo de participación
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {getExperienceRoleLabel(exp.role_type)}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">Año</dt>
+                              <dd className="font-medium text-slate-900">
+                                {exp.period_text}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Descripción
+                              </dt>
+                              <dd className="text-slate-700 leading-relaxed">
+                                {exp.description}
+                              </dd>
+                            </div>
+                          </dl>
+                        ))}
+                      </div>
+
+                      {/* Experiencia y representación institucional (Presidencia Capítulo/Grupo) */}
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Experiencia y representación institucional en IEEE
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                              institutionalRepresentations.length > 0
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {institutionalRepresentations.length > 0
+                              ? "Registrada"
+                              : "Pendiente / no registrada"}
+                          </span>
+                        </div>
+                        {institutionalRepresentations.map((exp) => (
+                          <dl
+                            key={exp.id}
+                            className="grid gap-3 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2"
+                          >
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Cargo o función desempeñada
+                              </dt>
+                              <dd className="font-semibold text-slate-900">
+                                {exp.title}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">
+                                Organismo o instancia de IEEE
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {exp.organization_name ?? "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">
+                                Período de desempeño
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {exp.period_text}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Descripción de responsabilidades
+                              </dt>
+                              <dd className="text-slate-700 leading-relaxed">
+                                {exp.description}
+                              </dd>
+                            </div>
+                          </dl>
+                        ))}
                       </div>
                     </>
                   )}

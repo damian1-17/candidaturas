@@ -41,6 +41,7 @@ import { StepIndicator } from "./step-indicator";
 import { DocumentUploadCard } from "./document-upload-card";
 import { PhotoUpload } from "./photo-upload";
 import {
+  calculateMembershipTenure,
   DOCUMENT_DEFINITIONS,
   FINAL_DECLARATIONS,
   GENERAL_REQUIREMENTS,
@@ -49,8 +50,13 @@ import {
   getOrganizationTypeLabel,
   getPositionsByType,
   getRequiredDocumentTypes,
+  getRequiredMembershipMonths,
+  getTodayGuayaquilDateString,
+  INSTITUTIONAL_PARTICIPATION_ROLE_OPTIONS,
+  isChapterOrGroupPresident,
   isRamaEstudiantil,
   isSeventhSemester,
+  LEADERSHIP_ROLE_OPTIONS,
   ORGANIZATION_TYPES,
   RAMA_NAME,
   RAMA_SPECIFIC_REQUIREMENTS,
@@ -89,6 +95,7 @@ interface FormState {
   organizationType: OrganizationType | "";
   organization: string;
   position: string;
+  ieeeMembershipStartDate: string;
   req_presidential_activity: boolean;
   req_presidential_org_knowledge: boolean;
   req_utn_general_organ_knowledge: boolean;
@@ -96,6 +103,19 @@ interface FormState {
   participationRole: string;
   participationYear: string;
   description: string;
+  leadershipTitle: string;
+  leadershipOrg: string;
+  leadershipRoleType: string;
+  leadershipYear: string;
+  leadershipDescription: string;
+  instPartTitle: string;
+  instPartRoleType: string;
+  instPartYear: string;
+  instPartDescription: string;
+  instRepTitle: string;
+  instRepOrg: string;
+  instRepPeriod: string;
+  instRepDescription: string;
   decl_truthful_info: boolean;
   decl_meets_requirements: boolean;
   decl_data_privacy: boolean;
@@ -118,6 +138,7 @@ const INITIAL_STATE: FormState = {
   organizationType: "",
   organization: "",
   position: "",
+  ieeeMembershipStartDate: "",
   req_presidential_activity: false,
   req_presidential_org_knowledge: false,
   req_utn_general_organ_knowledge: false,
@@ -125,6 +146,19 @@ const INITIAL_STATE: FormState = {
   participationRole: "",
   participationYear: "",
   description: "",
+  leadershipTitle: "",
+  leadershipOrg: "",
+  leadershipRoleType: "",
+  leadershipYear: "",
+  leadershipDescription: "",
+  instPartTitle: "",
+  instPartRoleType: "",
+  instPartYear: "",
+  instPartDescription: "",
+  instRepTitle: "",
+  instRepOrg: "",
+  instRepPeriod: "",
+  instRepDescription: "",
   decl_truthful_info: false,
   decl_meets_requirements: false,
   decl_data_privacy: false,
@@ -172,6 +206,17 @@ export function CandidacyWizard({
   const maxSizeBytes = maxSizeMb * 1024 * 1024;
   const seventhSemester = isSeventhSemester(form.semester);
   const isRama = isRamaEstudiantil(form.organizationType || undefined);
+  const isSubPresident = isChapterOrGroupPresident(
+    form.organizationType || undefined,
+    form.position || undefined
+  );
+  const requiredMembershipMonths = getRequiredMembershipMonths(
+    form.organizationType || undefined
+  );
+  const membershipTenure = useMemo(
+    () => calculateMembershipTenure(form.ieeeMembershipStartDate),
+    [form.ieeeMembershipStartDate]
+  );
 
   const availableOrganizations = useMemo(() => {
     if (!form.organizationType) return [];
@@ -249,6 +294,15 @@ export function CandidacyWizard({
       organizationType: value,
       organization: value === "rama_estudiantil" ? RAMA_NAME : "",
       position: "",
+      // Al cambiar de categoría limpiar requisitos exclusivos de Presidencia de Capítulo/Grupo
+      instPartTitle: "",
+      instPartRoleType: "",
+      instPartYear: "",
+      instPartDescription: "",
+      instRepTitle: "",
+      instRepOrg: "",
+      instRepPeriod: "",
+      instRepDescription: "",
       ...(leavingRama
         ? {
             req_presidential_activity: false,
@@ -258,6 +312,11 @@ export function CandidacyWizard({
             participationRole: "",
             participationYear: "",
             description: "",
+            leadershipTitle: "",
+            leadershipOrg: "",
+            leadershipRoleType: "",
+            leadershipYear: "",
+            leadershipDescription: "",
           }
         : {}),
     }));
@@ -277,16 +336,21 @@ export function CandidacyWizard({
     }
     setErrors((prev) => {
       const next = { ...prev };
-      delete next.organizationType;
-      delete next.organization;
-      delete next.position;
-      delete next.req_presidential_activity;
-      delete next.req_presidential_org_knowledge;
-      delete next.req_utn_general_organ_knowledge;
-      delete next["presidentialExperience.activityName"];
-      delete next["presidentialExperience.participationRole"];
-      delete next["presidentialExperience.participationYear"];
-      delete next["presidentialExperience.description"];
+      for (const k of Object.keys(next)) {
+        if (
+          k.startsWith("organization") ||
+          k === "position" ||
+          k === "ieeeMembershipStartDate" ||
+          k.startsWith("req_presidential") ||
+          k === "req_utn_general_organ_knowledge" ||
+          k.startsWith("presidentialExperience.") ||
+          k.startsWith("leadershipExperience.") ||
+          k.startsWith("institutionalParticipation.") ||
+          k.startsWith("institutionalRepresentation.")
+        ) {
+          delete next[k];
+        }
+      }
       return next;
     });
   };
@@ -296,6 +360,14 @@ export function CandidacyWizard({
       ...prev,
       organization: value,
       position: "",
+      instPartTitle: "",
+      instPartRoleType: "",
+      instPartYear: "",
+      instPartDescription: "",
+      instRepTitle: "",
+      instRepOrg: "",
+      instRepPeriod: "",
+      instRepDescription: "",
     }));
     setErrors((prev) => {
       const next = { ...prev };
@@ -306,13 +378,37 @@ export function CandidacyWizard({
   };
 
   const handlePositionChange = (value: string) => {
+    const willBeSubPresident = isChapterOrGroupPresident(
+      form.organizationType || undefined,
+      value
+    );
     setForm((prev) => ({
       ...prev,
       position: value,
+      ...(willBeSubPresident
+        ? {}
+        : {
+            instPartTitle: "",
+            instPartRoleType: "",
+            instPartYear: "",
+            instPartDescription: "",
+            instRepTitle: "",
+            instRepOrg: "",
+            instRepPeriod: "",
+            instRepDescription: "",
+          }),
     }));
     setErrors((prev) => {
       const next = { ...prev };
       delete next.position;
+      for (const k of Object.keys(next)) {
+        if (
+          k.startsWith("institutionalParticipation.") ||
+          k.startsWith("institutionalRepresentation.")
+        ) {
+          delete next[k];
+        }
+      }
       return next;
     });
   };
@@ -469,6 +565,7 @@ export function CandidacyWizard({
       organizationType: form.organizationType,
       organization: form.organization,
       position: form.position,
+      ieeeMembershipStartDate: form.ieeeMembershipStartDate,
       req_presidential_activity: form.req_presidential_activity,
       req_presidential_org_knowledge: form.req_presidential_org_knowledge,
       req_utn_general_organ_knowledge: form.req_utn_general_organ_knowledge,
@@ -479,6 +576,25 @@ export function CandidacyWizard({
           ? Number(form.participationYear)
           : undefined,
         description: form.description,
+      },
+      leadershipExperience: {
+        title: form.leadershipTitle,
+        organizationName: form.leadershipOrg,
+        roleType: form.leadershipRoleType,
+        year: form.leadershipYear ? Number(form.leadershipYear) : undefined,
+        description: form.leadershipDescription,
+      },
+      institutionalParticipation: {
+        title: form.instPartTitle,
+        roleType: form.instPartRoleType,
+        year: form.instPartYear ? Number(form.instPartYear) : undefined,
+        description: form.instPartDescription,
+      },
+      institutionalRepresentation: {
+        title: form.instRepTitle,
+        organizationName: form.instRepOrg,
+        periodText: form.instRepPeriod,
+        description: form.instRepDescription,
       },
     });
 
@@ -617,6 +733,7 @@ export function CandidacyWizard({
       organizationType: form.organizationType as OrganizationType,
       organization: form.organization,
       position: form.position,
+      ieeeMembershipStartDate: form.ieeeMembershipStartDate,
       req_presidential_activity: isRama
         ? form.req_presidential_activity
         : false,
@@ -632,6 +749,31 @@ export function CandidacyWizard({
             participationRole: form.participationRole.trim(),
             participationYear: Number(form.participationYear),
             description: form.description.trim(),
+          }
+        : undefined,
+      leadershipExperience: isRama
+        ? {
+            title: form.leadershipTitle.trim(),
+            organizationName: form.leadershipOrg.trim(),
+            roleType: form.leadershipRoleType,
+            year: Number(form.leadershipYear),
+            description: form.leadershipDescription.trim(),
+          }
+        : undefined,
+      institutionalParticipation: isSubPresident
+        ? {
+            title: form.instPartTitle.trim(),
+            roleType: form.instPartRoleType,
+            year: Number(form.instPartYear),
+            description: form.instPartDescription.trim(),
+          }
+        : undefined,
+      institutionalRepresentation: isSubPresident
+        ? {
+            title: form.instRepTitle.trim(),
+            organizationName: form.instRepOrg.trim(),
+            periodText: form.instRepPeriod.trim(),
+            description: form.instRepDescription.trim(),
           }
         : undefined,
     },
@@ -1330,6 +1472,64 @@ export function CandidacyWizard({
               </div>
             )}
 
+            {/* Antigüedad en IEEE (obligatoria según organismo) */}
+            {form.organizationType && (
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Antigüedad en IEEE *
+                    </h3>
+                    <p className="text-xs text-slate-600">
+                      Indica la fecha de inicio de tu pertenencia a IEEE (no la
+                      fecha de renovación). Mínimo requerido para{" "}
+                      <strong>
+                        {getOrganizationTypeLabel(form.organizationType)}
+                      </strong>
+                      : <strong>{requiredMembershipMonths} meses</strong>.
+                    </p>
+                  </div>
+                  {form.ieeeMembershipStartDate && membershipTenure.valid && (
+                    <Badge
+                      variant={
+                        membershipTenure.totalMonths >= requiredMembershipMonths
+                          ? "success"
+                          : "destructive"
+                      }
+                    >
+                      {membershipTenure.totalMonths >= requiredMembershipMonths
+                        ? `Cumple (${membershipTenure.formatted})`
+                        : `Insuficiente (${membershipTenure.formatted})`}
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="max-w-xs space-y-1.5">
+                  <Label htmlFor="ieeeMembershipStartDate">
+                    Fecha de inicio de membresía IEEE *
+                  </Label>
+                  <Input
+                    id="ieeeMembershipStartDate"
+                    type="date"
+                    max={getTodayGuayaquilDateString()}
+                    value={form.ieeeMembershipStartDate}
+                    onChange={(e) =>
+                      updateField("ieeeMembershipStartDate", e.target.value)
+                    }
+                  />
+                  {errors.ieeeMembershipStartDate && (
+                    <p className="text-xs font-medium text-rose-700">
+                      {errors.ieeeMembershipStartDate}
+                    </p>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Esta fecha será verificada administrativamente por la Comisión
+                  Electoral junto con tu comprobante de membresía IEEE.
+                </p>
+              </div>
+            )}
+
             {/* Requisitos específicos para todos los cargos de la Rama Estudiantil */}
             {isRama && (
               <div className="space-y-5 rounded-xl border-2 border-[#CCE2EF] bg-slate-50 p-5">
@@ -1546,6 +1746,354 @@ export function CandidacyWizard({
                   </strong>{" "}
                   en formato PDF.
                 </p>
+
+                {/* Experiencia en liderazgo y organización (Rama Estudiantil) */}
+                <div className="space-y-4 rounded-lg border border-[#CCE2EF] bg-white p-4">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      Experiencia en liderazgo y organización *
+                    </h4>
+                    <p className="text-xs text-slate-600">
+                      Registra al menos una experiencia liderando proyectos o
+                      eventos en clubes académicos, o como organizador /
+                      coorganizador en proyectos externos en el ámbito
+                      universitario (no limitado a IEEE).
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="leadershipTitle">
+                        Nombre del proyecto, evento o actividad *
+                      </Label>
+                      <Input
+                        id="leadershipTitle"
+                        value={form.leadershipTitle}
+                        onChange={(e) =>
+                          updateField("leadershipTitle", e.target.value)
+                        }
+                        placeholder="Ej. Hackathon Universitario de Innovación"
+                      />
+                      {errors["leadershipExperience.title"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["leadershipExperience.title"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="leadershipOrg">
+                        Institución, club académico u organización responsable *
+                      </Label>
+                      <Input
+                        id="leadershipOrg"
+                        value={form.leadershipOrg}
+                        onChange={(e) =>
+                          updateField("leadershipOrg", e.target.value)
+                        }
+                        placeholder="Ej. Club de Robótica UTN"
+                      />
+                      {errors["leadershipExperience.organizationName"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["leadershipExperience.organizationName"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="leadershipRoleType">
+                        Tipo de participación *
+                      </Label>
+                      <Select
+                        value={form.leadershipRoleType}
+                        onValueChange={(value) =>
+                          updateField("leadershipRoleType", value)
+                        }
+                      >
+                        <SelectTrigger id="leadershipRoleType">
+                          <SelectValue placeholder="Selecciona un rol" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LEADERSHIP_ROLE_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors["leadershipExperience.roleType"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["leadershipExperience.roleType"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="leadershipYear">
+                        Año de realización *
+                      </Label>
+                      <Input
+                        id="leadershipYear"
+                        type="number"
+                        min={2015}
+                        max={2027}
+                        value={form.leadershipYear}
+                        onChange={(e) =>
+                          updateField("leadershipYear", e.target.value)
+                        }
+                        placeholder="2026"
+                      />
+                      {errors["leadershipExperience.year"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["leadershipExperience.year"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="leadershipDescription">
+                        Descripción breve de responsabilidades y actividades *
+                      </Label>
+                      <Textarea
+                        id="leadershipDescription"
+                        value={form.leadershipDescription}
+                        onChange={(e) =>
+                          updateField("leadershipDescription", e.target.value)
+                        }
+                        placeholder="Describe brevemente las responsabilidades que asumiste..."
+                      />
+                      {errors["leadershipExperience.description"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["leadershipExperience.description"]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Requisitos adicionales exclusivos para Presidencias de Capítulos Técnicos y Grupos de Afinidad */}
+            {isSubPresident && (
+              <div className="space-y-5 rounded-xl border-2 border-[#CCE2EF] bg-slate-50 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00629B] text-white">
+                    <Award className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Requisitos adicionales para Presidencia de{" "}
+                      {form.organizationType === "capitulo_tecnico"
+                        ? "Capítulo Técnico"
+                        : "Grupo de Afinidad"}
+                    </h3>
+                    <p className="text-sm text-slate-600">
+                      Estos dos requisitos aplican exclusivamente a la
+                      postulación para el cargo de Presidente.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Participación institucional */}
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      1. Participación institucional en IEEE-UTN *
+                    </h4>
+                    <p className="text-xs text-slate-600">
+                      Registra al menos una asistencia o apoyo logístico en
+                      eventos internos de IEEE-UTN.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="instPartTitle">
+                        Nombre del evento o actividad institucional *
+                      </Label>
+                      <Input
+                        id="instPartTitle"
+                        value={form.instPartTitle}
+                        onChange={(e) =>
+                          updateField("instPartTitle", e.target.value)
+                        }
+                        placeholder="Ej. Taller IEEE-UTN 2026"
+                      />
+                      {errors["institutionalParticipation.title"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalParticipation.title"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="instPartRoleType">
+                        Tipo de participación *
+                      </Label>
+                      <Select
+                        value={form.instPartRoleType}
+                        onValueChange={(value) =>
+                          updateField("instPartRoleType", value)
+                        }
+                      >
+                        <SelectTrigger id="instPartRoleType">
+                          <SelectValue placeholder="Selecciona un tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {INSTITUTIONAL_PARTICIPATION_ROLE_OPTIONS.map(
+                            (opt) => (
+                              <SelectItem key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </SelectItem>
+                            )
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {errors["institutionalParticipation.roleType"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalParticipation.roleType"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="instPartYear">
+                        Año de participación *
+                      </Label>
+                      <Input
+                        id="instPartYear"
+                        type="number"
+                        min={2015}
+                        max={2027}
+                        value={form.instPartYear}
+                        onChange={(e) =>
+                          updateField("instPartYear", e.target.value)
+                        }
+                        placeholder="2026"
+                      />
+                      {errors["institutionalParticipation.year"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalParticipation.year"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="instPartDescription">
+                        Descripción breve de tu participación *
+                      </Label>
+                      <Textarea
+                        id="instPartDescription"
+                        value={form.instPartDescription}
+                        onChange={(e) =>
+                          updateField("instPartDescription", e.target.value)
+                        }
+                        placeholder="Describe brevemente tu asistencia o apoyo logístico..."
+                      />
+                      {errors["institutionalParticipation.description"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalParticipation.description"]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Experiencia y representación institucional */}
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-900">
+                      2. Experiencia y representación institucional en IEEE *
+                    </h4>
+                    <p className="text-xs text-slate-600">
+                      Registra al menos un cargo, función de representación o
+                      responsabilidad institucional dentro de IEEE (embajador,
+                      representante, delegado u otro rol similar).
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="instRepTitle">
+                        Nombre del cargo o función desempeñada *
+                      </Label>
+                      <Input
+                        id="instRepTitle"
+                        value={form.instRepTitle}
+                        onChange={(e) =>
+                          updateField("instRepTitle", e.target.value)
+                        }
+                        placeholder="Ej. Embajador IEEE / Representante estudiantil"
+                      />
+                      {errors["institutionalRepresentation.title"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalRepresentation.title"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="instRepOrg">
+                        Organismo, capítulo, grupo o instancia de IEEE *
+                      </Label>
+                      <Input
+                        id="instRepOrg"
+                        value={form.instRepOrg}
+                        onChange={(e) =>
+                          updateField("instRepOrg", e.target.value)
+                        }
+                        placeholder="Ej. IEEE-UTN / Capítulo CS"
+                      />
+                      {errors["institutionalRepresentation.organizationName"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {
+                            errors[
+                              "institutionalRepresentation.organizationName"
+                            ]
+                          }
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="instRepPeriod">
+                        Año o período de desempeño *
+                      </Label>
+                      <Input
+                        id="instRepPeriod"
+                        value={form.instRepPeriod}
+                        onChange={(e) =>
+                          updateField("instRepPeriod", e.target.value)
+                        }
+                        placeholder="Ej. 2025–2026"
+                      />
+                      {errors["institutionalRepresentation.periodText"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalRepresentation.periodText"]}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="instRepDescription">
+                        Descripción breve de las responsabilidades asumidas *
+                      </Label>
+                      <Textarea
+                        id="instRepDescription"
+                        value={form.instRepDescription}
+                        onChange={(e) =>
+                          updateField("instRepDescription", e.target.value)
+                        }
+                        placeholder="Describe brevemente tus funciones y responsabilidades..."
+                      />
+                      {errors["institutionalRepresentation.description"] && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors["institutionalRepresentation.description"]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </CardContent>
@@ -1691,6 +2239,16 @@ export function CandidacyWizard({
                     {form.position}
                   </dd>
                 </div>
+                <div className="sm:col-span-3">
+                  <dt className="text-xs text-slate-500">
+                    Membresía IEEE (antigüedad)
+                  </dt>
+                  <dd className="font-medium text-slate-900">
+                    Inicio: {form.ieeeMembershipStartDate || "—"} ·{" "}
+                    {membershipTenure.formatted} (mínimo requerido:{" "}
+                    {requiredMembershipMonths} meses)
+                  </dd>
+                </div>
               </dl>
             </section>
 
@@ -1734,6 +2292,34 @@ export function CandidacyWizard({
                       <span>
                         Conocimiento del órgano general de la Universidad
                         Técnica del Norte y su gestión documental institucional
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        Experiencia en liderazgo y organización:{" "}
+                        <strong>{form.leadershipTitle}</strong> (
+                        {form.leadershipOrg}, {form.leadershipYear})
+                      </span>
+                    </li>
+                  </>
+                )}
+                {isSubPresident && (
+                  <>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        Participación institucional IEEE-UTN:{" "}
+                        <strong>{form.instPartTitle}</strong> (
+                        {form.instPartYear})
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        Representación institucional IEEE:{" "}
+                        <strong>{form.instRepTitle}</strong> (
+                        {form.instRepOrg}, {form.instRepPeriod})
                       </span>
                     </li>
                   </>

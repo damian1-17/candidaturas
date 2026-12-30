@@ -243,11 +243,92 @@ export default async function HomePage() {
                         </span>
                       </li>
                     ))}
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                      <span>
+                        <strong className="text-slate-800">
+                          Antigüedad en IEEE:
+                        </strong>{" "}
+                        Al menos 12 meses de pertenencia contados desde la fecha
+                        de inicio de membresía.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                      <span>
+                        <strong className="text-slate-800">
+                          Experiencia en liderazgo y organización:
+                        </strong>{" "}
+                        Haber liderado proyectos/eventos en clubes académicos o
+                        sido organizador/coorganizador de proyectos
+                        universitarios.
+                      </span>
+                    </li>
                   </ul>
                   <p className="rounded-md border border-[#CCE2EF] bg-[#E6F1F7] px-3 py-2 text-[#003554]">
                     Además, deberán registrar los datos de su participación y
                     adjuntar la <strong>evidencia documental en PDF</strong>.
                   </p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 bg-white md:col-span-2">
+                <CardHeader>
+                  <div className="mb-2 flex items-center gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E6F1F7] text-[#00629B]">
+                      <Layers className="h-5 w-5" />
+                    </div>
+                    <Badge variant="secondary">
+                      Capítulos Técnicos y Grupos de Afinidad
+                    </Badge>
+                  </div>
+                  <CardTitle>
+                    Requisitos adicionales para Capítulos y Grupos de Afinidad
+                  </CardTitle>
+                  <CardDescription>
+                    Aplican según el cargo seleccionado dentro de PES, EMBS,
+                    ComSoc, CS, GRSS, SIGHT y WIE.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 text-sm text-slate-600 md:grid-cols-2">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+                    <p className="font-semibold text-slate-900">
+                      Todos los cargos
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                      <span>
+                        <strong>Antigüedad en IEEE:</strong> Mínimo 6 meses de
+                        pertenencia a partir de la fecha de inicio de membresía
+                        (vigente hasta el 31 de diciembre de 2027).
+                      </span>
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-[#CCE2EF] bg-[#E6F1F7]/40 p-4 space-y-1.5">
+                    <p className="font-semibold text-[#003554]">
+                      Exclusivo para Presidente
+                    </p>
+                    <ul className="space-y-1.5">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                        <span>
+                          <strong>Participación institucional:</strong>{" "}
+                          Asistencia o apoyo logístico en al menos un evento
+                          interno de IEEE-UTN.
+                        </span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                        <span>
+                          <strong>
+                            Experiencia y representación institucional:
+                          </strong>{" "}
+                          Haber ejercido un cargo o función de representación o
+                          responsabilidad dentro de IEEE.
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
                 </CardContent>
               </Card>
             </div>

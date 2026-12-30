@@ -147,6 +147,166 @@ export function isRamaEstudiantil(
   return organizationType === "rama_estudiantil";
 }
 
+export function isChapterOrGroupPresident(
+  organizationType: string | undefined,
+  position: string | undefined
+): boolean {
+  return (
+    (organizationType === "capitulo_tecnico" ||
+      organizationType === "grupo_afinidad") &&
+    position === "Presidente"
+  );
+}
+
+export function getRequiredMembershipMonths(
+  organizationType: string | undefined
+): number {
+  return organizationType === "rama_estudiantil" ? 12 : 6;
+}
+
+export const LEADERSHIP_ROLE_OPTIONS = [
+  { value: "lider", label: "Líder" },
+  { value: "organizador", label: "Organizador" },
+  { value: "coorganizador", label: "Coorganizador" },
+] as const;
+
+export type LeadershipRoleType =
+  (typeof LEADERSHIP_ROLE_OPTIONS)[number]["value"];
+
+export const INSTITUTIONAL_PARTICIPATION_ROLE_OPTIONS = [
+  { value: "asistente", label: "Asistente" },
+  { value: "apoyo_logistico", label: "Apoyo logístico" },
+] as const;
+
+export type InstitutionalParticipationRoleType =
+  (typeof INSTITUTIONAL_PARTICIPATION_ROLE_OPTIONS)[number]["value"];
+
+export type CandidacyExperienceType =
+  | "leadership_organization"
+  | "institutional_participation"
+  | "institutional_representation";
+
+export function getExperienceRoleLabel(role: string | null | undefined): string {
+  if (!role) return "—";
+  const all = [
+    ...LEADERSHIP_ROLE_OPTIONS,
+    ...INSTITUTIONAL_PARTICIPATION_ROLE_OPTIONS,
+  ];
+  return all.find((item) => item.value === role)?.label ?? role;
+}
+
+function getGuayaquilDateParts(date: Date): { y: number; m: number; d: number } {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guayaquil",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  const map: Record<string, string> = {};
+  for (const part of formatted) map[part.type] = part.value;
+
+  return {
+    y: Number(map.year),
+    m: Number(map.month),
+    d: Number(map.day),
+  };
+}
+
+export function getTodayGuayaquilDateString(): string {
+  const { y, m, d } = getGuayaquilDateParts(new Date());
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/**
+ * Calcula los meses completos de antigüedad de una membresía IEEE respecto
+ * a una fecha de referencia (por defecto hoy en America/Guayaquil).
+ */
+export function calculateMembershipTenure(
+  startDateStr: string | null | undefined,
+  referenceDate: Date = new Date()
+): {
+  valid: boolean;
+  isFuture: boolean;
+  totalMonths: number;
+  years: number;
+  remainingMonths: number;
+  formatted: string;
+} {
+  if (!startDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(startDateStr)) {
+    return {
+      valid: false,
+      isFuture: false,
+      totalMonths: 0,
+      years: 0,
+      remainingMonths: 0,
+      formatted: "—",
+    };
+  }
+
+  const [sy, sm, sd] = startDateStr.split("-").map(Number);
+  const checkDate = new Date(Date.UTC(sy, sm - 1, sd));
+  if (
+    checkDate.getUTCFullYear() !== sy ||
+    checkDate.getUTCMonth() !== sm - 1 ||
+    checkDate.getUTCDate() !== sd
+  ) {
+    return {
+      valid: false,
+      isFuture: false,
+      totalMonths: 0,
+      years: 0,
+      remainingMonths: 0,
+      formatted: "—",
+    };
+  }
+
+  const ref = getGuayaquilDateParts(referenceDate);
+
+  if (
+    sy > ref.y ||
+    (sy === ref.y && sm > ref.m) ||
+    (sy === ref.y && sm === ref.m && sd > ref.d)
+  ) {
+    return {
+      valid: false,
+      isFuture: true,
+      totalMonths: 0,
+      years: 0,
+      remainingMonths: 0,
+      formatted: "Fecha futura inválida",
+    };
+  }
+
+  let totalMonths = (ref.y - sy) * 12 + (ref.m - sm);
+  if (ref.d < sd) {
+    totalMonths -= 1;
+  }
+  totalMonths = Math.max(0, totalMonths);
+
+  const years = Math.floor(totalMonths / 12);
+  const remainingMonths = totalMonths % 12;
+
+  let formatted = "";
+  if (years > 0) {
+    formatted += `${years} ${years === 1 ? "año" : "años"}`;
+    if (remainingMonths > 0) {
+      formatted += ` y ${remainingMonths} ${remainingMonths === 1 ? "mes" : "meses"}`;
+    }
+  } else {
+    formatted = `${totalMonths} ${totalMonths === 1 ? "mes" : "meses"}`;
+  }
+
+  return {
+    valid: true,
+    isFuture: false,
+    totalMonths,
+    years,
+    remainingMonths,
+    formatted,
+  };
+}
+
 export function isSeventhSemester(semester: number | undefined): boolean {
   return semester === 7;
 }
