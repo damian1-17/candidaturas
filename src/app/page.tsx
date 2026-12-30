@@ -5,6 +5,7 @@ import {
   Award,
   Building2,
   CheckCircle2,
+  Clock,
   FileText,
   Layers,
   Mail,
@@ -14,6 +15,9 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PeriodCountdown } from "@/components/period/period-countdown";
+import { ShareCountdownButtons } from "@/components/period/share-countdown-buttons";
+import { getPublicPeriodSnapshot } from "@/lib/period/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -35,7 +39,11 @@ import {
   TECHNICAL_CHAPTERS,
 } from "@/config/candidacy";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const periodSnapshot = await getPublicPeriodSnapshot();
+
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <SiteHeader />
@@ -84,7 +92,7 @@ export default function HomePage() {
                 los requisitos y la documentación antes de iniciar tu registro.
               </p>
 
-              <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button asChild size="lg" className="gap-2">
                   <Link href="/candidatura">
                     Registrar mi candidatura
@@ -96,6 +104,12 @@ export default function HomePage() {
                     Consultar requisitos
                   </Link>
                 </Button>
+                <Button asChild variant="ghost" size="lg" className="gap-2 text-[#00629B] hover:bg-[#E6F1F7] hover:text-[#004B77]">
+                  <Link href="/cuenta-regresiva">
+                    <Clock className="h-4 w-4" />
+                    Consultar cuenta regresiva
+                  </Link>
+                </Button>
               </div>
 
               <p className="text-xs text-slate-500">
@@ -104,6 +118,23 @@ export default function HomePage() {
                 del formulario no implica aprobación automática.
               </p>
             </div>
+
+            {periodSnapshot.configured && (
+              <div className="mt-10 max-w-4xl space-y-3">
+                <PeriodCountdown initialSnapshot={periodSnapshot} compact />
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <Link
+                    href="/cuenta-regresiva"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[#00629B] hover:underline"
+                  >
+                    <Clock className="h-4 w-4" />
+                    Consultar cuenta regresiva en pantalla completa
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <ShareCountdownButtons size="sm" variant="compact" />
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

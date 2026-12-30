@@ -60,6 +60,12 @@ export function SiteHeader({
             Documentación
           </Link>
           <Link
+            href="/cuenta-regresiva"
+            className="hidden text-sm font-medium text-slate-600 hover:text-[#00629B] lg:inline-block"
+          >
+            Cuenta regresiva
+          </Link>
+          <Link
             href="/admin/login"
             className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:text-sm"
           >

@@ -17,6 +17,11 @@ import {
   toggleDocumentVerifiedSchema,
   updateStatusSchema,
 } from "@/lib/validations/admin";
+import {
+  periodConfigSchema,
+  togglePeriodSchema,
+} from "@/lib/validations/period";
+import { guayaquilLocalToUtcIso } from "@/lib/period/utils";
 
 export interface ActionResult {
   ok: boolean;
@@ -275,4 +280,141 @@ export async function deleteCandidacyAction(input: {
   revalidatePath(`/admin/candidaturas/${parsed.data.candidacyId}`);
 
   return { ok: true, warning };
+}
+
+export async function saveCandidacyPeriodAction(input: {
+  openDate: string;
+  openTime: string;
+  closeDate: string;
+  closeTime: string;
+  isEnabled: boolean;
+  note?: string;
+}): Promise<ActionResult> {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    return { ok: false, error: "Sesión expirada o no autorizada." };
+  }
+
+  if (admin.role !== "super_admin") {
+    return {
+      ok: false,
+      error:
+        "No tienes permisos para modificar el período de candidaturas. Esta acción está restringida al rol super_admin.",
+    };
+  }
+
+  const parsed = periodConfigSchema.safeParse({
+    openDate: input.openDate,
+    openTime: input.openTime,
+    closeDate: input.closeDate,
+    closeTime: input.closeTime,
+    timezone: "America/Guayaquil",
+    isEnabled: input.isEnabled,
+    note: input.note ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        "Revisa las fechas y horarios ingresados.",
+    };
+  }
+
+  const opensAtIso = guayaquilLocalToUtcIso(
+    parsed.data.openDate,
+    parsed.data.openTime
+  );
+  const closesAtIso = guayaquilLocalToUtcIso(
+    parsed.data.closeDate,
+    parsed.data.closeTime
+  );
+
+  if (!opensAtIso || !closesAtIso) {
+    return {
+      ok: false,
+      error: "Las fechas u horarios proporcionados no son válidos.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.rpc("upsert_candidacy_period", {
+    p_opens_at: opensAtIso,
+    p_closes_at: closesAtIso,
+    p_is_enabled: parsed.data.isEnabled,
+    p_note: parsed.data.note || null,
+  });
+
+  if (error) {
+    console.error("Error guardando período de candidaturas:", error.message);
+    return {
+      ok: false,
+      error:
+        error.code === "42501"
+          ? "No tienes permisos para configurar el período."
+          : error.message || "No fue posible guardar la configuración del período.",
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/candidatura");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/periodo");
+
+  return { ok: true };
+}
+
+export async function toggleCandidacyPeriodAction(input: {
+  isEnabled: boolean;
+  note?: string;
+}): Promise<ActionResult> {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    return { ok: false, error: "Sesión expirada o no autorizada." };
+  }
+
+  if (admin.role !== "super_admin") {
+    return {
+      ok: false,
+      error:
+        "No tienes permisos para suspender o activar el período de candidaturas. Esta acción está restringida al rol super_admin.",
+    };
+  }
+
+  const parsed = togglePeriodSchema.safeParse({
+    isEnabled: input.isEnabled,
+    note: input.note ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Datos inválidos.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.rpc("toggle_candidacy_period_enabled", {
+    p_is_enabled: parsed.data.isEnabled,
+    p_note: parsed.data.note || null,
+  });
+
+  if (error) {
+    console.error("Error cambiando estado del período:", error.message);
+    return {
+      ok: false,
+      error:
+        error.code === "42501"
+          ? "No tienes permisos para modificar el estado del período."
+          : error.message || "No fue posible actualizar el estado del período.",
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/candidatura");
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/periodo");
+
+  return { ok: true };
 }

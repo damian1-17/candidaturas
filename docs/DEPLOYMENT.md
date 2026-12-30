@@ -15,6 +15,7 @@
 2. Pega y ejecuta primero el contenido de [`supabase/migrations/0001_initial_schema.sql`](../supabase/migrations/0001_initial_schema.sql).
 3. Luego ejecuta [`supabase/migrations/0002_candidate_photos.sql`](../supabase/migrations/0002_candidate_photos.sql) para agregar `photo_path`, actualizar `submit_candidacy(...)` y crear el bucket privado `candidate-photos`.
 4. Por último ejecuta [`supabase/migrations/0003_candidacy_deletion_audit.sql`](../supabase/migrations/0003_candidacy_deletion_audit.sql) para habilitar la tabla inmutable `deletion_audit_log`, la política `DELETE` exclusiva de `super_admin` y la RPC `delete_candidacy_with_audit(...)`.
+5. Ejecuta [`supabase/migrations/0004_candidacy_period.sql`](../supabase/migrations/0004_candidacy_period.sql) para crear la configuración singleton `candidacy_period`, el historial `candidacy_period_audit_log` y las RPCs de control de apertura/cierre. Luego configura las fechas oficiales desde `/admin/periodo` con una cuenta `super_admin`.
 
 Esta migración crea automáticamente:
 

@@ -30,6 +30,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/cuenta-regresiva" className="hover:text-[#00629B]">
+                  Consultar cuenta regresiva
+                </Link>
+              </li>
+              <li>
                 <Link
                   href="/#requisitos-generales"
                   className="hover:text-[#00629B]"

@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { CandidacyWizard } from "@/components/forms/candidacy-wizard";
+import { CandidacyRegistrationGate } from "@/components/forms/candidacy-registration-gate";
+import { getPublicPeriodSnapshot } from "@/lib/period/server";
 import {
   getPublicMaxDocumentSizeMb,
   isSupabaseAdminConfigured,
@@ -12,9 +13,10 @@ export const metadata = {
   title: "Registrar candidatura",
 };
 
-export default function CandidaturaPage() {
+export default async function CandidaturaPage() {
   const isConfigured = isSupabaseAdminConfigured();
   const maxSizeMb = getPublicMaxDocumentSizeMb();
+  const initialSnapshot = await getPublicPeriodSnapshot();
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
@@ -32,7 +34,11 @@ export default function CandidaturaPage() {
           </p>
         </div>
 
-        <CandidacyWizard isConfigured={isConfigured} maxSizeMb={maxSizeMb} />
+        <CandidacyRegistrationGate
+          initialSnapshot={initialSnapshot}
+          isConfigured={isConfigured}
+          maxSizeMb={maxSizeMb}
+        />
       </main>
 
       <SiteFooter />

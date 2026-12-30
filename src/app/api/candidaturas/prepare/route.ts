@@ -18,6 +18,7 @@ import {
 } from "@/lib/utils/image";
 import { sanitizePdfFileName } from "@/lib/utils/pdf";
 import { createUploadToken } from "@/lib/utils/upload-token";
+import { assertCandidacyPeriodOpen } from "@/lib/period/server";
 
 export async function POST(request: Request) {
   if (!isSupabaseAdminConfigured()) {
@@ -31,6 +32,15 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Validar período oficial en el servidor usando la hora UTC de PostgreSQL
+    const periodCheck = await assertCandidacyPeriodOpen();
+    if (!periodCheck.ok) {
+      return NextResponse.json(
+        { error: periodCheck.error, periodStatus: periodCheck.snapshot.status },
+        { status: periodCheck.statusCode }
+      );
+    }
+
     const rawBody = await request.json();
     const parsed = prepareSubmissionSchema.safeParse(rawBody);
 

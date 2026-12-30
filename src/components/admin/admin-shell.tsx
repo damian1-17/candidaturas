@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
+  CalendarClock,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,11 @@ const NAV_ITEMS = [
     href: "/admin/candidaturas",
     label: "Candidaturas",
     icon: FileSpreadsheet,
+  },
+  {
+    href: "/admin/periodo",
+    label: "Período de candidaturas",
+    icon: CalendarClock,
   },
 ];
 

@@ -20,6 +20,7 @@ import { normalizePhone } from "@/lib/validations/ecuador-id";
 import { detectImageMimeType } from "@/lib/utils/image";
 import { hasPdfMagicBytes } from "@/lib/utils/pdf";
 import { verifyUploadToken } from "@/lib/utils/upload-token";
+import { assertCandidacyPeriodOpen } from "@/lib/period/server";
 
 async function cleanupUploadedFiles(
   supabase: ReturnType<typeof createAdminSupabaseClient>,
@@ -103,6 +104,16 @@ export async function POST(request: Request) {
 
     pathsToCleanup = tokenPayload.files.map((f) => f.storagePath);
     photoPathToCleanup = tokenPayload.photo?.storagePath ?? null;
+
+    // Revalidar período oficial en el instante exacto de confirmar la inscripción
+    const periodCheck = await assertCandidacyPeriodOpen();
+    if (!periodCheck.ok) {
+      await cleanupUploadedFiles(supabase, pathsToCleanup, photoPathToCleanup);
+      return NextResponse.json(
+        { error: periodCheck.error, periodStatus: periodCheck.snapshot.status },
+        { status: periodCheck.statusCode }
+      );
+    }
 
     if (!photoPathToCleanup) {
       await cleanupUploadedFiles(supabase, pathsToCleanup);
