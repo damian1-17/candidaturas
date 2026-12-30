@@ -8,7 +8,7 @@ import {
   STORAGE_BUCKET,
 } from "@/lib/supabase/env";
 import {
-  isRamaPresident,
+  isRamaEstudiantil,
   isSeventhSemester,
   type RequirementCode,
 } from "@/config/candidacy";
@@ -312,12 +312,9 @@ export async function POST(request: Request) {
       });
     }
 
-    const presidentMode = isRamaPresident(
-      candidacy.organizationType,
-      candidacy.position
-    );
+    const isRama = isRamaEstudiantil(candidacy.organizationType);
 
-    if (presidentMode) {
+    if (isRama) {
       declarations.push(
         {
           requirement_code: "req_presidential_activity",
@@ -326,12 +323,16 @@ export async function POST(request: Request) {
         {
           requirement_code: "req_presidential_org_knowledge",
           accepted: Boolean(candidacy.req_presidential_org_knowledge),
+        },
+        {
+          requirement_code: "req_utn_general_organ_knowledge",
+          accepted: Boolean(candidacy.req_utn_general_organ_knowledge),
         }
       );
     }
 
     const presidentialExperience =
-      presidentMode && candidacy.presidentialExperience
+      isRama && candidacy.presidentialExperience
         ? {
             activity_name: candidacy.presidentialExperience.activityName.trim(),
             participation_role:

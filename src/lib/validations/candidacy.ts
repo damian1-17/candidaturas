@@ -3,7 +3,7 @@ import {
   getOrganizationsByType,
   getPositionsByType,
   getRequiredDocumentTypes,
-  isRamaPresident,
+  isRamaEstudiantil,
   isSeventhSemester,
   type DocumentType,
   type OrganizationType,
@@ -131,6 +131,7 @@ export const candidacySelectionSchema = z
     position: z.string().trim().min(1, "Selecciona el cargo."),
     req_presidential_activity: z.boolean().optional().default(false),
     req_presidential_org_knowledge: z.boolean().optional().default(false),
+    req_utn_general_organ_knowledge: z.boolean().optional().default(false),
     presidentialExperience: z
       .object({
         activityName: z.string().optional().default(""),
@@ -161,7 +162,7 @@ export const candidacySelectionSchema = z
       });
     }
 
-    if (isRamaPresident(data.organizationType, data.position)) {
+    if (isRamaEstudiantil(data.organizationType)) {
       if (!data.req_presidential_activity) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -175,7 +176,15 @@ export const candidacySelectionSchema = z
           code: z.ZodIssueCode.custom,
           path: ["req_presidential_org_knowledge"],
           message:
-            "Debes confirmar que conoces la estructura organizativa de IEEE y las responsabilidades de la Rama.",
+            "Debes aceptar la declaración de conocimiento organizativo de IEEE y las responsabilidades de la Rama Estudiantil.",
+        });
+      }
+      if (!data.req_utn_general_organ_knowledge) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["req_utn_general_organ_knowledge"],
+          message:
+            "Debes aceptar la declaración de conocimiento del órgano general de la UTN y su gestión documental institucional.",
         });
       }
 

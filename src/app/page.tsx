@@ -32,9 +32,9 @@ import {
   CHAPTER_AND_GROUP_POSITIONS,
   DOCUMENT_DEFINITIONS,
   GENERAL_REQUIREMENTS,
-  PRESIDENTIAL_REQUIREMENTS,
   PROJECT_INFO,
   RAMA_POSITIONS,
+  RAMA_SPECIFIC_REQUIREMENTS,
   SEVENTH_SEMESTER_REQUIREMENT,
   TECHNICAL_CHAPTERS,
 } from "@/config/candidacy";
@@ -218,19 +218,21 @@ export default async function HomePage() {
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E6F1F7] text-[#00629B]">
                       <Award className="h-5 w-5" />
                     </div>
-                    <Badge>Presidente de Rama</Badge>
+                    <Badge>Rama Estudiantil</Badge>
                   </div>
                   <CardTitle>
-                    Candidatura a Presidente de la Rama Estudiantil
+                    Cargos de la Rama Estudiantil IEEE-UTN
                   </CardTitle>
                   <CardDescription>
-                    Aplica exclusivamente a postulantes para Presidencia de la
-                    Rama Estudiantil IEEE-UTN.
+                    Aplica a todos los cargos de la Rama Estudiantil (Presidente,
+                    Vicepresidente, Secretario, Tesorero, Web Master y
+                    Coordinador de Membresías). No aplica a Capítulos Técnicos ni
+                    Grupos de Afinidad.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-slate-600">
                   <ul className="space-y-2.5">
-                    {PRESIDENTIAL_REQUIREMENTS.map((req) => (
+                    {RAMA_SPECIFIC_REQUIREMENTS.map((req) => (
                       <li key={req.code} className="flex items-start gap-2">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
                         <span>

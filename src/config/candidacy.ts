@@ -19,6 +19,7 @@ export type RequirementCode =
   | "req_seventh_semester_commitment"
   | "req_presidential_activity"
   | "req_presidential_org_knowledge"
+  | "req_utn_general_organ_knowledge"
   | "decl_truthful_info"
   | "decl_meets_requirements"
   | "decl_data_privacy";
@@ -140,11 +141,10 @@ export function getOrganizationDisplayLabel(
   return list.find((item) => item.value === orgValue)?.label ?? orgValue;
 }
 
-export function isRamaPresident(
-  organizationType: string | undefined,
-  position: string | undefined
+export function isRamaEstudiantil(
+  organizationType: string | undefined
 ): boolean {
-  return organizationType === "rama_estudiantil" && position === "Presidente";
+  return organizationType === "rama_estudiantil";
 }
 
 export function isSeventhSemester(semester: number | undefined): boolean {
@@ -258,7 +258,14 @@ export const SEVENTH_SEMESTER_REQUIREMENT: RequirementDefinition = {
     "Me comprometo a garantizar mi disponibilidad y continuidad para cumplir las responsabilidades del cargo durante todo el período de gestión.",
 };
 
-export const PRESIDENTIAL_REQUIREMENTS: ReadonlyArray<RequirementDefinition> = [
+export const UTN_DOCUMENTATION_KNOWLEDGE_POINTS: ReadonlyArray<string> = [
+  "La estructura y organización del órgano general de la Universidad.",
+  "Los principales procesos de gestión documental institucional.",
+  "Los tipos de documentos utilizados en la gestión administrativa e institucional.",
+  "Los procedimientos básicos para la elaboración, presentación, tramitación y archivo de documentación institucional.",
+] as const;
+
+export const RAMA_SPECIFIC_REQUIREMENTS: ReadonlyArray<RequirementDefinition> = [
   {
     code: "req_presidential_activity",
     title: "Requisito específico 1. Participación en actividades IEEE",
@@ -267,9 +274,16 @@ export const PRESIDENTIAL_REQUIREMENTS: ReadonlyArray<RequirementDefinition> = [
   },
   {
     code: "req_presidential_org_knowledge",
-    title: "Requisito específico 2. Conocimiento organizativo",
+    title: "Requisito específico 2. Conocimiento organizativo de IEEE",
     description:
-      "Declaro que conozco la estructura organizativa de IEEE y las responsabilidades de la Rama Estudiantil.",
+      "Declaro que conozco la estructura organizativa de IEEE y las responsabilidades de la Rama Estudiantil, y que comprendo las funciones y compromisos que implica el desempeño del cargo al que me postulo.",
+  },
+  {
+    code: "req_utn_general_organ_knowledge",
+    title:
+      "Requisito específico 3. Conocimiento del órgano general de la Universidad Técnica del Norte y su documentación",
+    description:
+      "Declaro que conozco la estructura organizativa del órgano general de la Universidad Técnica del Norte y los procedimientos básicos de gestión documental institucional necesarios para el desempeño de las responsabilidades del cargo al que me postulo.",
   },
 ] as const;
 
@@ -305,7 +319,9 @@ export const REQUIREMENT_LABELS: Record<RequirementCode, string> = {
   req_presidential_activity:
     "Participación como organizador, coorganizador o colaborador en actividades IEEE UTN",
   req_presidential_org_knowledge:
-    "Conocimiento de la estructura organizativa IEEE y responsabilidades de Rama",
+    "Conocimiento de la estructura organizativa de IEEE y responsabilidades de la Rama Estudiantil",
+  req_utn_general_organ_knowledge:
+    "Conocimiento del órgano general de la UTN y gestión documental institucional",
   decl_truthful_info: "Declaración de veracidad de la información",
   decl_meets_requirements: "Declaración de cumplimiento de requisitos",
   decl_data_privacy: "Autorización de tratamiento de datos personales",
@@ -355,14 +371,15 @@ export const DOCUMENT_DEFINITIONS: Record<DocumentType, DocumentDefinition> = {
     title: "Evidencia de participación en actividades IEEE",
     description:
       "Debe demostrar participación como organizador, coorganizador o colaborador en al menos una actividad o evento interno de IEEE en la UTN.",
-    conditionalBadge: "Exclusivo de Presidente de Rama",
+    conditionalBadge: "Exclusivo de Rama Estudiantil",
   },
 };
 
 export function getRequiredDocumentTypes(
   semester: number,
   organizationType: OrganizationType,
-  position: string
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _position?: string
 ): DocumentType[] {
   const docs: DocumentType[] = [
     "matricula_certificate",
@@ -372,7 +389,7 @@ export function getRequiredDocumentTypes(
   if (isSeventhSemester(semester)) {
     docs.push("commitment_letter");
   }
-  if (isRamaPresident(organizationType, position)) {
+  if (isRamaEstudiantil(organizationType)) {
     docs.push("ieee_participation_evidence");
   }
   return docs;

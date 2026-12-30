@@ -27,8 +27,9 @@ import { getCandidacyDetail } from "@/lib/admin/queries";
 import {
   getOrganizationDisplayLabel,
   getOrganizationTypeLabel,
-  isRamaPresident,
+  isRamaEstudiantil,
   isSeventhSemester,
+  RAMA_SPECIFIC_REQUIREMENTS,
   REQUIREMENT_LABELS,
   SEMESTERS,
 } from "@/config/candidacy";
@@ -64,24 +65,42 @@ export default async function AdminCandidacyDetailPage({
       d.requirement_code.startsWith("req_") &&
       d.requirement_code !== "req_seventh_semester_commitment" &&
       d.requirement_code !== "req_presidential_activity" &&
-      d.requirement_code !== "req_presidential_org_knowledge"
+      d.requirement_code !== "req_presidential_org_knowledge" &&
+      d.requirement_code !== "req_utn_general_organ_knowledge"
   );
 
-  const specificDeclarations = detail.requirement_declarations.filter(
-    (d) =>
-      d.requirement_code === "req_seventh_semester_commitment" ||
-      d.requirement_code === "req_presidential_activity" ||
-      d.requirement_code === "req_presidential_org_knowledge"
+  const seventhDeclaration = detail.requirement_declarations.find(
+    (d) => d.requirement_code === "req_seventh_semester_commitment"
+  );
+  const activityDeclaration = detail.requirement_declarations.find(
+    (d) => d.requirement_code === "req_presidential_activity"
+  );
+  const ieeeKnowledgeDeclaration = detail.requirement_declarations.find(
+    (d) => d.requirement_code === "req_presidential_org_knowledge"
+  );
+  const utnKnowledgeDeclaration = detail.requirement_declarations.find(
+    (d) => d.requirement_code === "req_utn_general_organ_knowledge"
+  );
+
+  const participationEvidenceDoc = detail.documents.find(
+    (doc) => doc.document_type === "ieee_participation_evidence"
   );
 
   const finalDeclarations = detail.requirement_declarations.filter((d) =>
     d.requirement_code.startsWith("decl_")
   );
 
+  const isRama = isRamaEstudiantil(detail.organization_type);
+  const showRamaSection =
+    isRama ||
+    Boolean(detail.presidential_experience) ||
+    Boolean(activityDeclaration) ||
+    Boolean(ieeeKnowledgeDeclaration) ||
+    Boolean(utnKnowledgeDeclaration);
   const showSpecificSection =
     isSeventhSemester(detail.candidate.semester) ||
-    isRamaPresident(detail.organization_type, detail.position) ||
-    specificDeclarations.length > 0;
+    Boolean(seventhDeclaration) ||
+    showRamaSection;
 
   return (
     <AdminShell admin={admin}>
@@ -290,56 +309,134 @@ export default async function AdminCandidacyDetailPage({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <ul className="space-y-2 text-sm">
-                    {specificDeclarations.map((decl) => (
-                      <li key={decl.id} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
-                        <span className="text-slate-800">
-                          {REQUIREMENT_LABELS[decl.requirement_code] ??
-                            decl.requirement_code}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {detail.presidential_experience && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Experiencia en actividades IEEE (Presidencia de Rama)
+                  {(isSeventhSemester(detail.candidate.semester) ||
+                    seventhDeclaration) && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 text-sm">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                        Compromiso de continuidad (Séptimo semestre)
                       </p>
-                      <dl className="grid gap-3 sm:grid-cols-2">
-                        <div className="sm:col-span-2">
-                          <dt className="text-xs text-slate-500">
-                            Actividad o evento
-                          </dt>
-                          <dd className="font-semibold text-slate-900">
-                            {detail.presidential_experience.activity_name}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-slate-500">
-                            Rol desempeñado
-                          </dt>
-                          <dd className="font-medium text-slate-900">
-                            {detail.presidential_experience.participation_role}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-slate-500">Año</dt>
-                          <dd className="font-medium text-slate-900">
-                            {detail.presidential_experience.participation_year}
-                          </dd>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <dt className="text-xs text-slate-500">
-                            Descripción
-                          </dt>
-                          <dd className="text-slate-700 leading-relaxed">
-                            {detail.presidential_experience.description}
-                          </dd>
-                        </div>
-                      </dl>
+                      <p className="mt-1.5 flex items-start gap-2 text-slate-800">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                        <span>
+                          {REQUIREMENT_LABELS.req_seventh_semester_commitment} —{" "}
+                          <strong>
+                            {seventhDeclaration?.accepted
+                              ? "Aceptada"
+                              : "Pendiente"}
+                          </strong>
+                        </span>
+                      </p>
                     </div>
+                  )}
+
+                  {showRamaSection && (
+                    <>
+                      {/* 1. Participación en actividades IEEE */}
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Participación en actividades IEEE (Rama Estudiantil)
+                          </p>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                            <CheckCircle2 className="h-3 w-3" />
+                            {activityDeclaration?.accepted
+                              ? "Confirmada"
+                              : "No registrada"}
+                          </span>
+                        </div>
+
+                        {detail.presidential_experience && (
+                          <dl className="grid gap-3 sm:grid-cols-2">
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Actividad o evento
+                              </dt>
+                              <dd className="font-semibold text-slate-900">
+                                {detail.presidential_experience.activity_name}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">
+                                Rol desempeñado
+                              </dt>
+                              <dd className="font-medium text-slate-900">
+                                {detail.presidential_experience.participation_role}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-xs text-slate-500">Año</dt>
+                              <dd className="font-medium text-slate-900">
+                                {detail.presidential_experience.participation_year}
+                              </dd>
+                            </div>
+                            <div className="sm:col-span-2">
+                              <dt className="text-xs text-slate-500">
+                                Descripción
+                              </dt>
+                              <dd className="text-slate-700 leading-relaxed">
+                                {detail.presidential_experience.description}
+                              </dd>
+                            </div>
+                          </dl>
+                        )}
+
+                        <div className="border-t border-slate-200 pt-2 text-xs text-slate-600">
+                          <strong>Evidencia documental adjunta:</strong>{" "}
+                          {participationEvidenceDoc
+                            ? `${participationEvidenceDoc.file_name} (ver sección "Documentación adjunta")`
+                            : "Pendiente / no encontrada"}
+                        </div>
+                      </div>
+
+                      {/* 2. Conocimiento organizativo de IEEE */}
+                      <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Conocimiento organizativo de IEEE
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                              ieeeKnowledgeDeclaration?.accepted
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-slate-200 bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {ieeeKnowledgeDeclaration?.accepted
+                              ? "Aceptada"
+                              : "No registrada"}
+                          </span>
+                        </div>
+                        <p className="text-slate-700 leading-relaxed">
+                          «{RAMA_SPECIFIC_REQUIREMENTS[1].description}»
+                        </p>
+                      </div>
+
+                      {/* 3. Conocimiento del órgano general de la UTN */}
+                      <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#004B77]">
+                            Conocimiento del órgano general de la UTN y su
+                            documentación
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                              utnKnowledgeDeclaration?.accepted
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-slate-200 bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            {utnKnowledgeDeclaration?.accepted
+                              ? "Aceptada"
+                              : "No registrada"}
+                          </span>
+                        </div>
+                        <p className="text-slate-700 leading-relaxed">
+                          «{RAMA_SPECIFIC_REQUIREMENTS[2].description}»
+                        </p>
+                      </div>
+                    </>
                   )}
                 </CardContent>
               </Card>

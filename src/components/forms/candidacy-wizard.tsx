@@ -49,14 +49,15 @@ import {
   getOrganizationTypeLabel,
   getPositionsByType,
   getRequiredDocumentTypes,
-  isRamaPresident,
+  isRamaEstudiantil,
   isSeventhSemester,
   ORGANIZATION_TYPES,
-  PRESIDENTIAL_REQUIREMENTS,
   RAMA_NAME,
+  RAMA_SPECIFIC_REQUIREMENTS,
   SEMESTERS,
   SEVENTH_SEMESTER_REQUIREMENT,
   UTN_CAREERS,
+  UTN_DOCUMENTATION_KNOWLEDGE_POINTS,
   type DocumentType,
   type OrganizationType,
 } from "@/config/candidacy";
@@ -90,6 +91,7 @@ interface FormState {
   position: string;
   req_presidential_activity: boolean;
   req_presidential_org_knowledge: boolean;
+  req_utn_general_organ_knowledge: boolean;
   activityName: string;
   participationRole: string;
   participationYear: string;
@@ -118,6 +120,7 @@ const INITIAL_STATE: FormState = {
   position: "",
   req_presidential_activity: false,
   req_presidential_org_knowledge: false,
+  req_utn_general_organ_knowledge: false,
   activityName: "",
   participationRole: "",
   participationYear: "",
@@ -168,10 +171,7 @@ export function CandidacyWizard({
 
   const maxSizeBytes = maxSizeMb * 1024 * 1024;
   const seventhSemester = isSeventhSemester(form.semester);
-  const ramaPresident = isRamaPresident(
-    form.organizationType || undefined,
-    form.position || undefined
-  );
+  const isRama = isRamaEstudiantil(form.organizationType || undefined);
 
   const availableOrganizations = useMemo(() => {
     if (!form.organizationType) return [];
@@ -243,18 +243,38 @@ export function CandidacyWizard({
   };
 
   const handleOrganizationTypeChange = (value: OrganizationType) => {
+    const leavingRama = value !== "rama_estudiantil";
     setForm((prev) => ({
       ...prev,
       organizationType: value,
       organization: value === "rama_estudiantil" ? RAMA_NAME : "",
       position: "",
-      req_presidential_activity: false,
-      req_presidential_org_knowledge: false,
-      activityName: "",
-      participationRole: "",
-      participationYear: "",
-      description: "",
+      ...(leavingRama
+        ? {
+            req_presidential_activity: false,
+            req_presidential_org_knowledge: false,
+            req_utn_general_organ_knowledge: false,
+            activityName: "",
+            participationRole: "",
+            participationYear: "",
+            description: "",
+          }
+        : {}),
     }));
+    if (leavingRama) {
+      setFiles((prev) => {
+        if (!prev.ieee_participation_evidence) return prev;
+        const next = { ...prev };
+        delete next.ieee_participation_evidence;
+        return next;
+      });
+      setFileErrors((prev) => {
+        if (!prev.ieee_participation_evidence) return prev;
+        const next = { ...prev };
+        delete next.ieee_participation_evidence;
+        return next;
+      });
+    }
     setErrors((prev) => {
       const next = { ...prev };
       delete next.organizationType;
@@ -262,6 +282,7 @@ export function CandidacyWizard({
       delete next.position;
       delete next.req_presidential_activity;
       delete next.req_presidential_org_knowledge;
+      delete next.req_utn_general_organ_knowledge;
       delete next["presidentialExperience.activityName"];
       delete next["presidentialExperience.participationRole"];
       delete next["presidentialExperience.participationYear"];
@@ -275,12 +296,6 @@ export function CandidacyWizard({
       ...prev,
       organization: value,
       position: "",
-      req_presidential_activity: false,
-      req_presidential_org_knowledge: false,
-      activityName: "",
-      participationRole: "",
-      participationYear: "",
-      description: "",
     }));
     setErrors((prev) => {
       const next = { ...prev };
@@ -291,33 +306,13 @@ export function CandidacyWizard({
   };
 
   const handlePositionChange = (value: string) => {
-    const willBePresident = isRamaPresident(
-      form.organizationType || undefined,
-      value
-    );
     setForm((prev) => ({
       ...prev,
       position: value,
-      ...(willBePresident
-        ? {}
-        : {
-            req_presidential_activity: false,
-            req_presidential_org_knowledge: false,
-            activityName: "",
-            participationRole: "",
-            participationYear: "",
-            description: "",
-          }),
     }));
     setErrors((prev) => {
       const next = { ...prev };
       delete next.position;
-      delete next.req_presidential_activity;
-      delete next.req_presidential_org_knowledge;
-      delete next["presidentialExperience.activityName"];
-      delete next["presidentialExperience.participationRole"];
-      delete next["presidentialExperience.participationYear"];
-      delete next["presidentialExperience.description"];
       return next;
     });
   };
@@ -476,6 +471,7 @@ export function CandidacyWizard({
       position: form.position,
       req_presidential_activity: form.req_presidential_activity,
       req_presidential_org_knowledge: form.req_presidential_org_knowledge,
+      req_utn_general_organ_knowledge: form.req_utn_general_organ_knowledge,
       presidentialExperience: {
         activityName: form.activityName,
         participationRole: form.participationRole,
@@ -621,13 +617,16 @@ export function CandidacyWizard({
       organizationType: form.organizationType as OrganizationType,
       organization: form.organization,
       position: form.position,
-      req_presidential_activity: ramaPresident
+      req_presidential_activity: isRama
         ? form.req_presidential_activity
         : false,
-      req_presidential_org_knowledge: ramaPresident
+      req_presidential_org_knowledge: isRama
         ? form.req_presidential_org_knowledge
         : false,
-      presidentialExperience: ramaPresident
+      req_utn_general_organ_knowledge: isRama
+        ? form.req_utn_general_organ_knowledge
+        : false,
+      presidentialExperience: isRama
         ? {
             activityName: form.activityName.trim(),
             participationRole: form.participationRole.trim(),
@@ -1331,8 +1330,8 @@ export function CandidacyWizard({
               </div>
             )}
 
-            {/* Requisitos específicos exclusivos para Presidente de la Rama Estudiantil */}
-            {ramaPresident && (
+            {/* Requisitos específicos para todos los cargos de la Rama Estudiantil */}
+            {isRama && (
               <div className="space-y-5 rounded-xl border-2 border-[#CCE2EF] bg-slate-50 p-5">
                 <div className="flex items-start gap-3">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#00629B] text-white">
@@ -1340,12 +1339,13 @@ export function CandidacyWizard({
                   </div>
                   <div>
                     <h3 className="text-base font-semibold text-slate-900">
-                      Requisitos específicos para Presidente de la Rama
-                      Estudiantil
+                      Requisitos específicos para cargos de la Rama Estudiantil
                     </h3>
                     <p className="text-sm text-slate-600">
-                      Esta sección aplica exclusivamente a la postulación para
-                      Presidencia de la Rama Estudiantil IEEE-UTN.
+                      Estos tres requisitos son obligatorios para todos los
+                      cargos de la Rama Estudiantil IEEE-UTN (Presidente,
+                      Vicepresidente, Secretario, Tesorero, Web Master y
+                      Coordinador de Membresías).
                     </p>
                   </div>
                 </div>
@@ -1366,10 +1366,10 @@ export function CandidacyWizard({
                         htmlFor="req_presidential_activity"
                         className="cursor-pointer text-sm font-semibold text-slate-900"
                       >
-                        {PRESIDENTIAL_REQUIREMENTS[0].title}
+                        {RAMA_SPECIFIC_REQUIREMENTS[0].title}
                       </Label>
                       <p className="text-sm text-slate-600">
-                        {PRESIDENTIAL_REQUIREMENTS[0].description}
+                        {RAMA_SPECIFIC_REQUIREMENTS[0].description}
                       </p>
                       {errors.req_presidential_activity && (
                         <p className="text-xs font-medium text-rose-700">
@@ -1480,14 +1480,59 @@ export function CandidacyWizard({
                         htmlFor="req_presidential_org_knowledge"
                         className="cursor-pointer text-sm font-semibold text-slate-900"
                       >
-                        {PRESIDENTIAL_REQUIREMENTS[1].title}
+                        {RAMA_SPECIFIC_REQUIREMENTS[1].title}
                       </Label>
-                      <p className="text-sm text-slate-600">
-                        {PRESIDENTIAL_REQUIREMENTS[1].description}
+                      <p className="text-sm leading-relaxed text-slate-600">
+                        «{RAMA_SPECIFIC_REQUIREMENTS[1].description}»
                       </p>
                       {errors.req_presidential_org_knowledge && (
                         <p className="text-xs font-medium text-rose-700">
                           {errors.req_presidential_org_knowledge}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Requisito específico 3 */}
+                <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {RAMA_SPECIFIC_REQUIREMENTS[2].title}
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      Al aceptar esta declaración confirmas conocer los
+                      siguientes aspectos (no se requiere adjuntar documento
+                      adicional):
+                    </p>
+                    <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
+                      {UTN_DOCUMENTATION_KNOWLEDGE_POINTS.map((point) => (
+                        <li key={point}>{point}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex items-start gap-3 border-t border-slate-100 pt-3">
+                    <Checkbox
+                      id="req_utn_general_organ_knowledge"
+                      checked={form.req_utn_general_organ_knowledge}
+                      onCheckedChange={(val) =>
+                        updateField(
+                          "req_utn_general_organ_knowledge",
+                          Boolean(val)
+                        )
+                      }
+                      className="mt-0.5"
+                    />
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="req_utn_general_organ_knowledge"
+                        className="cursor-pointer text-sm font-normal leading-relaxed text-slate-800"
+                      >
+                        «{RAMA_SPECIFIC_REQUIREMENTS[2].description}»
+                      </Label>
+                      {errors.req_utn_general_organ_knowledge && (
+                        <p className="text-xs font-medium text-rose-700">
+                          {errors.req_utn_general_organ_knowledge}
                         </p>
                       )}
                     </div>
@@ -1667,7 +1712,7 @@ export function CandidacyWizard({
                     <span>{SEVENTH_SEMESTER_REQUIREMENT.title}</span>
                   </li>
                 )}
-                {ramaPresident && (
+                {isRama && (
                   <>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -1680,8 +1725,15 @@ export function CandidacyWizard({
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                       <span>
-                        Conocimiento de la estructura organizativa IEEE y la
-                        Rama Estudiantil
+                        Conocimiento de la estructura organizativa de IEEE y las
+                        responsabilidades de la Rama Estudiantil
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        Conocimiento del órgano general de la Universidad
+                        Técnica del Norte y su gestión documental institucional
                       </span>
                     </li>
                   </>
