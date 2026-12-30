@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 60" role="img" aria-label="Espacio para logotipo IEEE-UTN">
+  <rect x="1" y="1" width="208" height="58" rx="8" fill="#00629B"/>
+  <path d="M27 16L37 30L27 44L17 30Z" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="27" cy="30" r="3.5" fill="#00629B"/>
+  <text x="48" y="31" font-family="Arial, sans-serif" font-weight="700" font-size="16" letter-spacing="0.6" fill="#FFFFFF">IEEE - UTN</text>
+  <text x="48" y="45" font-family="Arial, sans-serif" font-weight="400" font-size="9" fill="#DCEBF5">Universidad Técnica del Norte</text>
+</svg>

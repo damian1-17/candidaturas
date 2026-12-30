@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60" role="img" aria-label="Espacio para logotipo IEEE">
+  <rect x="1" y="1" width="178" height="58" rx="8" fill="#F8FAFC" stroke="#00629B" stroke-width="1.5"/>
+  <path d="M28 14L40 30L28 46L16 30Z" fill="#00629B"/>
+  <circle cx="28" cy="30" r="4.5" fill="#FFFFFF"/>
+  <text x="52" y="34" font-family="Arial, sans-serif" font-weight="700" font-size="22" letter-spacing="1.5" fill="#00629B">IEEE</text>
+  <text x="52" y="47" font-family="Arial, sans-serif" font-weight="500" font-size="8.5" fill="#475569">Rama Estudiantil</text>
+</svg>

@@ -1,0 +1,431 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  History,
+  User,
+} from "lucide-react";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { StatusBadge } from "@/components/admin/status-badge";
+import { CandidatePhoto } from "@/components/admin/candidate-photo";
+import { DeleteCandidacyDialog } from "@/components/admin/delete-candidacy-dialog";
+import {
+  DocumentsReviewPanel,
+  StatusUpdateForm,
+} from "@/components/admin/candidacy-detail-actions";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { requireAdmin } from "@/lib/auth/admin";
+import { getCandidacyDetail } from "@/lib/admin/queries";
+import {
+  getOrganizationDisplayLabel,
+  getOrganizationTypeLabel,
+  isRamaPresident,
+  isSeventhSemester,
+  REQUIREMENT_LABELS,
+  SEMESTERS,
+} from "@/config/candidacy";
+import { formatLongDateTime } from "@/lib/utils/format";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Detalle de candidatura",
+};
+
+export default async function AdminCandidacyDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const admin = await requireAdmin();
+  const { id } = await params;
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    notFound();
+  }
+
+  const detail = await getCandidacyDetail(id);
+  if (!detail) {
+    notFound();
+  }
+
+  const generalDeclarations = detail.requirement_declarations.filter(
+    (d) =>
+      d.requirement_code.startsWith("req_") &&
+      d.requirement_code !== "req_seventh_semester_commitment" &&
+      d.requirement_code !== "req_presidential_activity" &&
+      d.requirement_code !== "req_presidential_org_knowledge"
+  );
+
+  const specificDeclarations = detail.requirement_declarations.filter(
+    (d) =>
+      d.requirement_code === "req_seventh_semester_commitment" ||
+      d.requirement_code === "req_presidential_activity" ||
+      d.requirement_code === "req_presidential_org_knowledge"
+  );
+
+  const finalDeclarations = detail.requirement_declarations.filter((d) =>
+    d.requirement_code.startsWith("decl_")
+  );
+
+  const showSpecificSection =
+    isSeventhSemester(detail.candidate.semester) ||
+    isRamaPresident(detail.organization_type, detail.position) ||
+    specificDeclarations.length > 0;
+
+  return (
+    <AdminShell admin={admin}>
+      <div className="space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <Link
+              href="/admin/candidaturas"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#00629B] hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Volver al listado
+            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-bold text-slate-900">
+                {detail.candidate.first_name} {detail.candidate.last_name}
+              </h1>
+              <StatusBadge status={detail.status} />
+            </div>
+            <p className="text-sm text-slate-600">
+              Código:{" "}
+              <span className="font-mono font-semibold text-slate-900">
+                {detail.unique_code}
+              </span>{" "}
+              · Registrada el {formatLongDateTime(detail.submitted_at)}
+            </p>
+          </div>
+          {admin.role === "super_admin" && (
+            <div className="shrink-0">
+              <DeleteCandidacyDialog
+                candidacyId={detail.id}
+                candidateName={`${detail.candidate.first_name} ${detail.candidate.last_name}`}
+                position={detail.position}
+                organization={detail.organization}
+                email={detail.candidate.institutional_email}
+                redirectAfterDelete="/admin/candidaturas"
+                size="default"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          {/* Columna principal */}
+          <div className="space-y-6 lg:col-span-2">
+            {/* Información personal */}
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <User className="h-4 w-4 text-[#00629B]" />
+                  Información personal
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <CandidatePhoto
+                      candidateId={detail.candidate.id}
+                      hasPhoto={Boolean(detail.candidate.photo_path)}
+                      alt={`${detail.candidate.first_name} ${detail.candidate.last_name}`}
+                      size="lg"
+                      allowZoom
+                    />
+                    {detail.candidate.photo_path && (
+                      <span className="text-[11px] text-slate-500">
+                        Clic para ampliar
+                      </span>
+                    )}
+                  </div>
+                  <dl className="grid w-full flex-1 gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-slate-500">Nombres</dt>
+                    <dd className="font-medium text-slate-900">
+                      {detail.candidate.first_name}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Apellidos</dt>
+                    <dd className="font-medium text-slate-900">
+                      {detail.candidate.last_name}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Cédula</dt>
+                    <dd className="font-medium tabular-nums text-slate-900">
+                      {detail.candidate.identification_number}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">
+                      Correo institucional
+                    </dt>
+                    <dd className="font-medium text-slate-900">
+                      {detail.candidate.institutional_email}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Teléfono</dt>
+                    <dd className="font-medium text-slate-900">
+                      {detail.candidate.phone}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Semestre</dt>
+                    <dd className="font-medium text-slate-900">
+                      {SEMESTERS.find(
+                        (s) => s.value === detail.candidate.semester
+                      )?.label ?? `Semestre ${detail.candidate.semester}`}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-slate-500">Carrera</dt>
+                    <dd className="font-medium text-slate-900">
+                      {detail.candidate.career}
+                    </dd>
+                  </div>
+                </dl>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Información de postulación */}
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Información de postulación
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid gap-4 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-slate-500">
+                      Tipo de organismo
+                    </dt>
+                    <dd className="font-semibold text-slate-900">
+                      {getOrganizationTypeLabel(detail.organization_type)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Organismo</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {getOrganizationDisplayLabel(
+                        detail.organization_type,
+                        detail.organization
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate-500">Cargo</dt>
+                    <dd className="font-semibold text-slate-900">
+                      {detail.position}
+                    </dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+
+            {/* Requisitos generales */}
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  Requisitos generales y declaraciones
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <ul className="space-y-2 text-sm">
+                  {generalDeclarations.map((decl) => (
+                    <li key={decl.id} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span className="text-slate-800">
+                        {REQUIREMENT_LABELS[decl.requirement_code] ??
+                          decl.requirement_code}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                {finalDeclarations.length > 0 && (
+                  <div className="border-t border-slate-100 pt-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Declaraciones finales
+                    </p>
+                    <ul className="space-y-2 text-sm">
+                      {finalDeclarations.map((decl) => (
+                        <li key={decl.id} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                          <span className="text-slate-700">
+                            {REQUIREMENT_LABELS[decl.requirement_code] ??
+                              decl.requirement_code}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Requisitos específicos (solo si aplican) */}
+            {showSpecificSection && (
+              <Card className="border-[#CCE2EF] bg-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Award className="h-4 w-4 text-[#00629B]" />
+                    Requisitos específicos aplicables
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <ul className="space-y-2 text-sm">
+                    {specificDeclarations.map((decl) => (
+                      <li key={decl.id} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00629B]" />
+                        <span className="text-slate-800">
+                          {REQUIREMENT_LABELS[decl.requirement_code] ??
+                            decl.requirement_code}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {detail.presidential_experience && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Experiencia en actividades IEEE (Presidencia de Rama)
+                      </p>
+                      <dl className="grid gap-3 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs text-slate-500">
+                            Actividad o evento
+                          </dt>
+                          <dd className="font-semibold text-slate-900">
+                            {detail.presidential_experience.activity_name}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-slate-500">
+                            Rol desempeñado
+                          </dt>
+                          <dd className="font-medium text-slate-900">
+                            {detail.presidential_experience.participation_role}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-slate-500">Año</dt>
+                          <dd className="font-medium text-slate-900">
+                            {detail.presidential_experience.participation_year}
+                          </dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs text-slate-500">
+                            Descripción
+                          </dt>
+                          <dd className="text-slate-700 leading-relaxed">
+                            {detail.presidential_experience.description}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Documentación */}
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="text-base">Documentación adjunta</CardTitle>
+                <CardDescription>
+                  Visualiza y descarga los PDFs mediante enlaces privados
+                  temporales (válidos por 2 minutos).
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DocumentsReviewPanel
+                  candidacyId={detail.id}
+                  documents={detail.documents}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Columna lateral: Gestión de estado e historial */}
+          <div className="space-y-6">
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="text-base">Gestión de estado</CardTitle>
+                <CardDescription>
+                  Actualiza el estado de revisión. Las candidaturas observadas o
+                  rechazadas exigen una justificación obligatoria.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <StatusUpdateForm
+                  candidacyId={detail.id}
+                  currentStatus={detail.status}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <History className="h-4 w-4 text-[#00629B]" />
+                  Historial administrativo
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {detail.review_history.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    Sin movimientos registrados.
+                  </p>
+                ) : (
+                  <ol className="space-y-4">
+                    {detail.review_history.map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="relative border-l-2 border-slate-200 pl-4 pb-1"
+                      >
+                        <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-[#00629B]" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={entry.new_status} />
+                          <span className="text-[11px] text-slate-500">
+                            {formatLongDateTime(entry.created_at)}
+                          </span>
+                        </div>
+                        {entry.observation && (
+                          <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">
+                            {entry.observation}
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs text-slate-500">
+                          Responsable:{" "}
+                          {entry.administrator?.full_name ??
+                            "Sistema (registro inicial)"}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}
